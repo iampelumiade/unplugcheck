@@ -89,7 +89,7 @@ def test_weakest_link_level(host):
     s = scan(host)["summary"]
     assert s["level"] == "L1"
     assert {c["breaker"] for c in s["caps"]} >= {"UC-B02", "UC-B03", "UC-B05"}
-    assert {n["breaker"] for n in s["not_assessed"]} == {"UC-B06", "UC-B07"}
+    assert {n["breaker"] for n in s["not_assessed"]} == {"UC-B07"}
 
 
 def test_compose_stack(tmp_path, compose):

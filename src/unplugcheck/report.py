@@ -82,6 +82,32 @@ def to_markdown(report: dict) -> str:
     else:
         out.append("No dependencies were found in the searched locations.")
     out.append("")
+    if b.get("containers"):
+        out += ["## Containers", "", "| Name | Image | Registry | Running |", "|---|---|---|---|"]
+        for c in b["containers"]:
+            out.append(f"| {_cell(c['name'])} | {_cell(c['image'])} | {_cell(c['registry'])} | {_cell(c['running'])} |")
+        out.append("")
+    for imp in b.get("imports") or []:
+        out += [f"## Imported: {_cell(imp['tool'])} ({imp['kind']})", "",
+                f"File {_cell(imp['file'])}, `{imp['sha256']}`. Imported findings are the source tool's own; "
+                "they do not change the unplugcheck level.", ""]
+        out += [f"- {_cell(n)}" for n in imp["notes"]] + ([""] if imp["notes"] else [])
+        if imp["findings"]:
+            out += ["| Severity | ID | Finding | Location |", "|---|---|---|---|"]
+            out += [f"| {f['severity']} | {_cell(f['id'])} | {_cell(f['title'])} | {_cell(f['location'])} |" for f in imp["findings"]]
+            out.append("")
+    d = report.get("baseline_diff")
+    if d:
+        out += ["## Change since baseline", "", f"Level {d['level']['before'] or 'n/a'} → {d['level']['after'] or 'n/a'}; "
+                + ("**regression**." if d["regression"] else "no regression."), ""]
+        for label, key in (("New breakers", "breakers_added"), ("Breakers cleared", "breakers_removed"),
+                           ("Rows added", "rows_added"), ("Rows removed", "rows_removed")):
+            if d.get(key):
+                out.append(f"- {label}: " + ", ".join(f"`{x}`" for x in d[key]))
+        for c in d["rows_changed"]:
+            out.append(f"- Changed `{c['id']}`: " + "; ".join(f"{k} {_cell(v['before'])} → {_cell(v['after'])}"
+                                                             for k, v in c["changes"].items()))
+        out.append("")
     if b["limitations"]:
         out += ["## Limitations of this run", ""] + [f"- {_cell(x)}" for x in b["limitations"]] + [""]
     out += [f"Generated {report['meta']['generated_at']} by unplugcheck {b['tool']['version']} "

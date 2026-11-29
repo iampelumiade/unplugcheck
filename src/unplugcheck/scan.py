@@ -2,19 +2,27 @@
 
 from __future__ import annotations
 
-from unplugcheck import __version__
-from unplugcheck.collectors import models, runtimes, update_channels
+from unplugcheck import __version__, importers
+from unplugcheck.collectors import hardware, mcp, models, runtimes, update_channels
 from unplugcheck.hostctx import HostContext
+from unplugcheck.importers import cyclonedx, egress, findings
 from unplugcheck.jurisdiction import Dataset
 from unplugcheck.ledger import Ledger
 from unplugcheck.rubric import Rubric, evaluate
 
-SCHEMA_VERSION = "0.1"
+SCHEMA_VERSION = "0.2"
 
 
 def resolve(ledger: Ledger, data: Dataset) -> None:
     for row in ledger.rows:
-        if row.area == "model":
+        if row.attributes.get("org"):
+            row.controller, row.jurisdiction = data.controller(row.attributes["org"]), data.jurisdiction(row.attributes["org"])
+            if row.controller:
+                role = "licence service operator" if "licence-daemon" in row.tags else "hardware or driver vendor"
+                row.controller = {**row.controller, "role": role}
+            if row.area == "hardware" and "local-licence-server" in row.tags:
+                row.controller, row.jurisdiction = data.resolve_host(row.target)
+        elif row.area == "model":
             ns = (row.attributes.get("origin_namespaces") or [None])[0] or row.attributes.get("publisher_namespace")
             org = data.org_for_hf_namespace(ns) if ns else None
             row.controller, row.jurisdiction = data.controller(org), data.jurisdiction(org)
@@ -22,6 +30,25 @@ def resolve(ledger: Ledger, data: Dataset) -> None:
                 row.controller = {**row.controller, "role": "model developer"}
         else:
             row.controller, row.jurisdiction = data.resolve_host(row.target)
+
+
+def apply_import(ledger: Ledger, spec: str) -> None:
+    kind, path = importers.parse_spec(spec)
+    try:
+        if not path.exists():
+            raise importers.ImportError_(f"{path}: file not found")
+        kind = kind or importers.detect(path)
+        if kind == "egress":
+            res = egress.load(path, ledger)
+        elif kind == "cyclonedx":
+            res = cyclonedx.load(path, ledger)
+        else:
+            res = getattr(findings, kind)(path)
+    except (importers.ImportError_, OSError) as exc:
+        ledger.limit(f"import failed: {exc}")
+        return
+    res.file = path.name  # keep reports free of the operator's directory layout
+    ledger.imports.append(res.to_dict())
 
 
 def run(ctx: HostContext, rubric: Rubric | None = None, data: Dataset | None = None) -> dict:
@@ -33,6 +60,10 @@ def run(ctx: HostContext, rubric: Rubric | None = None, data: Dataset | None = N
     update_channels.collect(ctx, ledger, set(found))
     ollama_env_dirs = [v for r in found.values() for _, v in r.get("OLLAMA_MODELS")]
     model_count = models.collect(ctx, ledger, ollama_env_dirs, model_paths)
+    hardware.collect(ctx, ledger)
+    mcp.collect(ctx, ledger)
+    for spec in ctx.imports:
+        apply_import(ledger, spec)
 
     resolve(ledger, data)
     summary = evaluate(ledger, rubric, runtimes_found=bool(found), models_found=model_count)
@@ -52,6 +83,10 @@ def run(ctx: HostContext, rubric: Rubric | None = None, data: Dataset | None = N
         "summary": summary,
         "inventory": {k: ledger.inventory[k] for k in sorted(ledger.inventory)},
         "ledger": [r.to_dict() for r in ledger.rows],
+        "containers": sorted(({"name": c.name, "image": c.image, "image_id": c.image_id, "running": c.running,
+                               "registry": runtimes.image_registry(c.image) if c.image and not c.image.startswith("sha256:") else None,
+                               "source": c.source} for c in ledger.containers), key=lambda c: (c["name"], c["image"])),
+        "imports": sorted(ledger.imports, key=lambda i: (i["kind"], i["file"], i["sha256"])),
         "limitations": sorted(ledger.limitations),
     }
     return body

@@ -1,7 +1,7 @@
 # unplugcheck jurisdiction dataset. Licence: CC-BY-4.0 (see data/jurisdiction/LICENCE.md).
 # Every fact carries a source URL; see docs/jurisdiction-data.md for how to correct or add records.
 dataset: unplugcheck-jurisdiction
-version: '0.1'
+version: '0.2'
 licence: CC-BY-4.0
 reviewed: '2026-11-29'
 notice: 'Each record names the organisation that controls a domain or model namespace and the country whose law most directly
@@ -129,12 +129,20 @@ organisations:
   - name: ghcr.io
     source: https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry
     supports: GitHub Container registry host
+  - name: registry.npmjs.org
+    source: https://docs.npmjs.com/cli/v10/using-npm/registry
+    supports: npm is configured to use the public registry at https://registry.npmjs.org by default
+  - name: npmjs.com
+    source: https://docs.npmjs.com/policies/open-source-terms
+    supports: 'npm terms direct legal notices to GitHub, Inc., Attn: npm Legal Department, San Francisco'
   hf_orgs: []
   sources:
   - url: https://www.wikidata.org/wiki/Q364
     supports: country, headquarters location and parent organisation (Wikidata statements P17, P159, P749)
   - url: https://github.blog/news-insights/company-news/github-microsoft/
     supports: announcement of Microsoft's acquisition of GitHub
+  - url: https://docs.npmjs.com/policies/open-source-terms
+    supports: npm products and services are provided by GitHub, Inc. (legal notices address)
   reviewed: '2026-11-29'
   other_countries: []
 - id: microsoft
@@ -164,6 +172,9 @@ organisations:
   - name: generativelanguage.googleapis.com
     source: https://ai.google.dev/api
     supports: Gemini API host
+  - name: dl.google.com
+    source: https://www.google.com/linuxrepositories/
+    supports: Google Linux software repositories and signing key are served from dl.google.com
   hf_orgs:
   - name: google
     source: https://huggingface.co/google
@@ -337,6 +348,9 @@ organisations:
   - name: nvidia.com
     source: https://www.wikidata.org/wiki/Q182477
     supports: official website
+  - name: licensing.nvidia.com
+    source: https://docs.nvidia.com/license-system/latest/nvidia-license-system-user-guide/index.html
+    supports: CLS instances are reached at api.cls.licensing.nvidia.com and are hosted on the NVIDIA Licensing Portal
   hf_orgs:
   - name: nvidia
     source: https://huggingface.co/nvidia
@@ -700,3 +714,21 @@ organisations:
     supports: country, headquarters location and parent organisation (Wikidata statements P17, P159, P749)
   reviewed: '2026-11-29'
   other_countries: []
+- id: lvfs
+  name: Linux Vendor Firmware Service (LVFS)
+  country: GB
+  basis: data controller registered with the UK Information Commissioner's Office, per the LVFS privacy report
+  parent: null
+  other_countries:
+  - country: US
+    why: service data is stored in AWS (Oregon, USA region); the Linux Foundation infrastructure team has access (privacy
+      report)
+  domains:
+  - name: fwupd.org
+    source: https://github.com/fwupd/fwupd/blob/main/data/remotes.d/lvfs.conf
+    supports: 'default fwupd remote: MetadataURI https://cdn.fwupd.org/downloads/firmware.xml'
+  hf_orgs: []
+  sources:
+  - url: https://lvfs.readthedocs.io/en/latest/privacy.html
+    supports: DPO registered with the UK ICO as data controller; storage in AWS Oregon; Linux Foundation infrastructure access
+  reviewed: '2026-11-29'

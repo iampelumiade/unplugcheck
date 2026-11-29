@@ -3,15 +3,19 @@
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 from pathlib import Path
 
-from unplugcheck import __version__, report
+from unplugcheck import __version__, diff, report
+from unplugcheck.exporters import cyclonedx, html, sarif
 from unplugcheck.hostctx import HostContext
 from unplugcheck.rubric import Rubric
 from unplugcheck.scan import run
 
 LEVELS = ["L0", "L1", "L2", "L3", "L4"]
+OUT_FILES = {"json": "unplugcheck-report.json", "markdown": "unplugcheck-report.md", "html": "unplugcheck-report.html",
+             "sarif": "unplugcheck-report.sarif", "cyclonedx": "unplugcheck-report.cdx.json"}
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -35,13 +39,26 @@ def _parser() -> argparse.ArgumentParser:
     s.add_argument("--no-proc", action="store_true", help="do not inspect running processes")
     s.add_argument("--hash", choices=["full", "skip"], default="full",
                    help="compute SHA-256 of model files (default: full; 'skip' is faster but caps the level)")
-    s.add_argument("--out", metavar="DIR", help="write unplugcheck-report.json and unplugcheck-report.md here")
-    s.add_argument("--format", choices=["summary", "markdown", "json"], default="summary",
+    s.add_argument("--import", dest="imports", action="append", default=[], metavar="[KIND:]FILE",
+                   help="add another tool's output: dave, sarif, iscooked, egress (llm-egress-watch JSONL file or "
+                        "directory) or cyclonedx; the kind is detected when omitted (repeatable)")
+    s.add_argument("--no-docker", action="store_true", help="do not take a container inventory")
+    s.add_argument("--baseline", metavar="FILE", help="compare with an earlier unplugcheck JSON report")
+    s.add_argument("--fail-on-regression", action="store_true",
+                   help="with --baseline: exit with status 4 when the level dropped, a breaker is new or a feature switched back on")
+    s.add_argument("--out", metavar="DIR",
+                   help="write the report here as JSON, Markdown, HTML, SARIF and CycloneDX (unplugcheck-report.*)")
+    s.add_argument("--format", choices=["summary", "markdown", "json", "html", "sarif", "cyclonedx"], default="summary",
                    help="what to print on standard output (default: summary)")
     s.add_argument("--fail-below", choices=LEVELS, metavar="LEVEL",
                    help="exit with status 3 when the level is below LEVEL (for CI); n/a never fails")
 
     sub.add_parser("rubric", help="print the rubric in use")
+
+    d = sub.add_parser("diff", help="compare two unplugcheck JSON reports")
+    d.add_argument("baseline")
+    d.add_argument("current")
+    d.add_argument("--format", choices=["text", "json"], default="text")
     return p
 
 
@@ -56,6 +73,14 @@ def _summary(rep: dict) -> str:
                      + (f" (+{len(c['rows']) - 4} more)" if len(c["rows"]) > 4 else ""))
     if b["inventory"]:
         lines.append("  AI components: " + ", ".join(b["inventory"]))
+    if b.get("containers"):
+        lines.append(f"  containers: {len(b['containers'])}")
+    for imp in b.get("imports") or []:
+        lines.append(f"  imported {imp['kind']} ({imp['tool']}): {len(imp['findings'])} findings, {imp['rows_added']} rows")
+    diff_ = rep.get("baseline_diff")
+    if diff_:
+        lines.append(f"  since baseline: level {diff_['level']['before'] or 'n/a'} → {diff_['level']['after'] or 'n/a'}"
+                     + (", REGRESSION" if diff_["regression"] else ", no regression"))
     if b["limitations"]:
         lines.append(f"  limitations: {len(b['limitations'])} (see the report)")
     lines.append(f"  report hash {rep['report_hash']}")
@@ -74,29 +99,47 @@ def main(argv: list[str] | None = None) -> int:
             print(f"  {b['id']} caps at {b['cap']}: {b['title']} [{b['assessed_from']}]")
         return 0
 
+    if args.command == "diff":
+        try:
+            dd = diff.compare(diff.load_report(Path(args.baseline)), diff.load_report(Path(args.current)))
+        except (OSError, ValueError) as exc:
+            print(f"unplugcheck diff: {exc}", file=sys.stderr)
+            return 2
+        print(json.dumps(dd, indent=2) if args.format == "json" else diff.to_text(dd))
+        return 4 if dd["regression"] else 0
+
     root = Path(args.root)
     homes = [root / h.lstrip("/") for h in args.home] if args.home else None
     ctx = HostContext(root=root, homes=homes, include_proc=not args.no_proc, hash_models=args.hash == "full",
-                      extra_model_dirs=[Path(m) for m in args.models], config_files=[Path(c) for c in args.config])
+                      extra_model_dirs=[Path(m) for m in args.models], config_files=[Path(c) for c in args.config],
+                      docker=not args.no_docker, imports=list(args.imports))
     body = run(ctx)
     rep = report.build(body)
+    if args.baseline:
+        try:
+            rep["baseline_diff"] = diff.compare(diff.load_report(Path(args.baseline)), rep)
+        except (OSError, ValueError) as exc:
+            print(f"unplugcheck: baseline not usable: {exc}", file=sys.stderr)
+            return 2
 
+    renderers = {"json": report.to_json, "markdown": report.to_markdown, "html": html.render,
+                 "sarif": sarif.render, "cyclonedx": cyclonedx.render}
     if args.out:
         out = Path(args.out)
         out.mkdir(parents=True, exist_ok=True)
-        (out / "unplugcheck-report.json").write_text(report.to_json(rep), encoding="utf-8")
-        (out / "unplugcheck-report.md").write_text(report.to_markdown(rep), encoding="utf-8")
+        for kind, name in OUT_FILES.items():
+            (out / name).write_text(renderers[kind](rep), encoding="utf-8")
 
-    if args.format == "json":
-        sys.stdout.write(report.to_json(rep))
-    elif args.format == "markdown":
-        sys.stdout.write(report.to_markdown(rep))
+    if args.format in renderers:
+        sys.stdout.write(renderers[args.format](rep))
     else:
         print(_summary(rep))
         if args.out:
-            print(f"  wrote {Path(args.out) / 'unplugcheck-report.json'} and .md")
+            print(f"  wrote {', '.join(OUT_FILES.values())} to {Path(args.out)}")
 
     level = body["summary"]["level"]
     if args.fail_below and level and LEVELS.index(level) < LEVELS.index(args.fail_below):
         return 3
+    if args.fail_on_regression and rep.get("baseline_diff", {}).get("regression"):
+        return 4
     return 0

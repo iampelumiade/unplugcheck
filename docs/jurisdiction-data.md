@@ -1,6 +1,6 @@
 # Jurisdiction dataset
 
-`src/unplugcheck/data/jurisdiction/v0.yaml` is a small seed dataset (41 organisations)
+`src/unplugcheck/data/jurisdiction/v0.yaml` is a small seed dataset (42 organisations, version 0.2)
 mapping service domains and Hugging Face namespaces to controlling organisations and their
 countries. It is licensed CC-BY-4.0.
 
@@ -23,6 +23,12 @@ countries. It is licensed CC-BY-4.0.
 - **Hugging Face**: Wikidata gives its headquarters as Paris, while its terms of service name
   Hugging Face, Inc., a Delaware corporation, under New York law. The dataset uses `US` with
   `FR` in `other_countries`.
+
+- **LVFS (fwupd.org)**: its privacy report names a data controller registered with the UK ICO,
+  while the service's data is stored in AWS in Oregon, USA, and the Linux Foundation infrastructure
+  team has access. The dataset uses `GB` with `US` in `other_countries`.
+- **npm registry**: npm's terms send legal notices to GitHub, Inc., so `registry.npmjs.org` is
+  attributed to GitHub (parent Microsoft).
 
 ## Corrections
 

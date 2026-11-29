@@ -14,6 +14,7 @@ from pathlib import Path
 
 import yaml
 
+from unplugcheck.collectors import containers
 from unplugcheck.hostctx import HostContext, Process
 from unplugcheck.ledger import Evidence, Ledger, Row, is_secret_name
 from unplugcheck.netutil import find_urls, host_of, is_local_host, safe_url
@@ -25,6 +26,9 @@ SRC_OLLAMA_FAQ = "https://docs.ollama.com/faq"
 SRC_OLLAMA_UPDATER = "https://raw.githubusercontent.com/ollama/ollama/main/app/updater/updater.go"
 SRC_OWUI_ENV = "https://raw.githubusercontent.com/open-webui/open-webui/main/backend/open_webui/env.py"
 SRC_OWUI_MAIN = "https://raw.githubusercontent.com/open-webui/open-webui/main/backend/open_webui/main.py"
+SRC_OWUI_CHROMA = "https://raw.githubusercontent.com/open-webui/open-webui/main/backend/open_webui/retrieval/vector/dbs/chroma.py"
+SRC_OWUI_DOCKERFILE = "https://raw.githubusercontent.com/open-webui/open-webui/main/Dockerfile"
+SRC_CHROMA_POSTHOG = "https://raw.githubusercontent.com/chroma-core/chroma/1.5.9/chromadb/telemetry/product/posthog.py"
 SRC_LMS_PRIVACY = "https://lmstudio.ai/app-privacy"
 SRC_LLAMACPP_ARGS = "https://github.com/ggml-org/llama.cpp/tree/master/tools/server"
 
@@ -44,6 +48,11 @@ RUNTIME_IMAGES = {
 class EnvSource:
     label: str
     env: dict[str, str]
+    instance: str = ""  # sources that configure the same running instance share this (e.g. a unit and its drop-ins)
+
+    @property
+    def inst(self) -> str:
+        return self.instance or self.label
 
 
 @dataclass
@@ -159,7 +168,7 @@ def discover(ctx: HostContext, ledger: Ledger) -> dict[str, Runtime]:
         if p.env is None:
             r.unreadable_env = True
         else:
-            r.env_sources.append(EnvSource("process environment", p.env))
+            r.env_sources.append(EnvSource("process environment", p.env, instance=f"pid {p.pid}"))
 
     # 2. Ollama systemd unit and drop-ins
     unit_dir = ctx.p("/etc/systemd/system")
@@ -171,11 +180,11 @@ def discover(ctx: HostContext, ledger: Ledger) -> dict[str, Runtime]:
         env, env_files = _parse_systemd_env(text)
         r = rt("ollama")
         ledger.note_component("ollama", "systemd unit", ctx.display(uf))
-        r.env_sources.append(EnvSource(ctx.display(uf), env))
+        r.env_sources.append(EnvSource(ctx.display(uf), env, instance="systemd: ollama.service"))
         for ef in env_files:
             et = ctx.read_text(ctx.p(ef))
             if et is not None:
-                r.env_sources.append(EnvSource(ctx.display(ctx.p(ef)), _parse_env_file(et)))
+                r.env_sources.append(EnvSource(ctx.display(ctx.p(ef)), _parse_env_file(et), instance="systemd: ollama.service"))
 
     # 3. Ollama, LM Studio and Open WebUI install footprints in home directories
     for home in [*(ctx.homes or []), ctx.p("/usr/share/ollama")]:
@@ -193,9 +202,16 @@ def discover(ctx: HostContext, ledger: Ledger) -> dict[str, Runtime]:
         rt("lm-studio")
         ledger.note_component("lm-studio", "desktop app", "/Applications/LM Studio.app")
 
-    # 4. Docker Compose files given with --config
+    # 4. Docker Compose files given with --config (MCP client configs are read by the mcp collector)
     for cf in ctx.config_files:
-        _read_compose(ctx, ledger, Path(cf), rt)
+        if Path(cf).suffix.lower() in (".yaml", ".yml"):
+            _read_compose(ctx, ledger, Path(cf), rt)
+
+    # 5. containers on this host (Docker state files, or 'docker ps' on the local socket)
+    for c in containers.inventory(ctx, ledger):
+        ledger.containers.append(c)
+        add_service(ledger, rt, label=f"container {c.name}", grade="observed", image=c.image, env=c.env, argv=c.argv,
+                    how="container", detail=f"{c.name} ({c.image}{'' if c.running else ', stopped'})")
 
     return runtimes
 
@@ -218,17 +234,6 @@ def _read_compose(ctx: HostContext, ledger: Ledger, path: Path, rt) -> None:
         if not isinstance(svc, dict):
             continue
         image = str(svc.get("image") or "")
-        if image:
-            reg = image_registry(image)
-            ledger.add(Row(
-                id=f"update_channel:containers:{reg}", area="update_channel", component="containers", target=reg,
-                description="Container registry that images in use are pulled from",
-                status="present", requirement="update_time", tags=["container-registry"],
-                evidence=[Evidence("configured", f"{path.name}: service {svc_name}", f"image {image}")],
-            ))
-        name = _runtime_for_image(image)
-        if not name:
-            continue
         env: dict[str, str] = {}
         raw_env = svc.get("environment") or {}
         if isinstance(raw_env, list):
@@ -249,36 +254,67 @@ def _read_compose(ctx: HostContext, ledger: Ledger, path: Path, rt) -> None:
             if et is not None:
                 for k, v in _parse_env_file(et).items():
                     env.setdefault(k, v)
-        r = rt(name)
-        r.env_sources.append(EnvSource(f"{path.name}: service {svc_name}", env))
         cmd = svc.get("command")
-        if isinstance(cmd, str):
-            r.argvs.append(cmd.split())
-        elif isinstance(cmd, list):
-            r.argvs.append([str(c) for c in cmd])
-        ledger.note_component(name, "compose service", f"{path.name}: {svc_name} ({image})")
+        argv = cmd.split() if isinstance(cmd, str) else [str(c) for c in cmd] if isinstance(cmd, list) else []
+        add_service(ledger, rt, label=f"{path.name}: service {svc_name}", grade="configured", image=image, env=env,
+                    argv=argv, how="compose service", detail=f"{path.name}: {svc_name} ({image})")
+
+
+def add_service(ledger: Ledger, rt, *, label: str, grade: str, image: str, env: dict[str, str], argv: list[str],
+                how: str, detail: str) -> None:
+    """Record a container (from Compose or the container inventory): its registry and, for AI images, its runtime."""
+    if image and not image.startswith("sha256:"):
+        reg = image_registry(image)
+        ledger.add(Row(
+            id=f"update_channel:containers:{reg}", area="update_channel", component="containers", target=reg,
+            description="Container registry that images in use are pulled from",
+            status="present", requirement="update_time", tags=["container-registry"],
+            attributes={"images": [image]},
+            evidence=[Evidence(grade, label, f"image {image}")],
+        ))
+    name = _runtime_for_image(image)
+    if not name:
+        return
+    r = rt(name)
+    r.env_sources.append(EnvSource(label, env))
+    if argv:
+        r.argvs.append(argv)
+    ledger.note_component(name, how, detail)
 
 
 # ---------------------------------------------------------------------------
 def _switch(r: Runtime, keys: list[str], is_off) -> tuple[str, list[Evidence]]:
     """Decide whether an outbound feature is switched off.
 
-    Returns (status, evidence). status is 'disabled' when any source turns it
-    off, 'enabled' when sources were read and none did, 'unknown' when no
-    configuration could be read.
+    Sources are grouped by instance (one process, one systemd unit with its drop-ins, one
+    container or Compose service). The feature counts as 'disabled' only when every instance
+    found switches it off; if any readable instance leaves it on, it is 'enabled'. With no
+    readable configuration at all, it is 'unknown'.
     """
-    ev: list[Evidence] = []
-    for key in keys:
-        for label, value in r.get(key):
-            if is_off(key, value):
-                ev.append(Evidence("configured", label, f"{key}={value}"))
-    if ev:
-        return "disabled", ev
-    if r.env_sources:
-        labels = ", ".join(sorted({s.label for s in r.env_sources}))
-        grade = "observed" if all(s.label == "process environment" for s in r.env_sources) else "configured"
-        return "enabled", [Evidence(grade, labels, f"none of {', '.join(keys)} switches it off")]
-    return "unknown", []
+    instances: dict[str, list[EnvSource]] = {}
+    for src in r.env_sources:
+        instances.setdefault(src.inst, []).append(src)
+    if not instances:
+        return "unknown", []
+    off_ev: list[Evidence] = []
+    on_labels: list[str] = []
+    on_observed = True
+    for _inst, sources in sorted(instances.items()):
+        hits = [Evidence("configured", s.label, f"{k}={s.env[k]}") for s in sources for k in keys
+                if k in s.env and is_off(k, s.env[k])]
+        if hits:
+            off_ev += hits
+        else:
+            on_labels += sorted({s.label for s in sources})
+            on_observed = on_observed and all(s.label == "process environment" or s.label.startswith("container ")
+                                              for s in sources)
+    if not on_labels:
+        return "disabled", off_ev
+    ev = [Evidence("observed" if on_observed else "configured", ", ".join(sorted(set(on_labels))),
+                   f"none of {', '.join(keys)} switches it off")]
+    if off_ev:
+        ev.append(Evidence("configured", "other instances", "switched off in: " + ", ".join(sorted({e.source for e in off_ev}))))
+    return "enabled", ev
 
 
 def _truthy(_k: str, v: str) -> bool:
@@ -399,7 +435,7 @@ def _hf_telemetry(ledger: Ledger, r: Runtime) -> None:
                      tags=["vendor-outbound-default", "library"])
 
 
-def _open_webui(ledger: Ledger, r: Runtime) -> None:
+def _open_webui(ledger: Ledger, r: Runtime) -> None:  # noqa: C901
     def off(k: str, v: str) -> bool:
         v = v.strip().lower()
         return (k == "OFFLINE_MODE" and v == "true") or (k == "ENABLE_VERSION_UPDATE_CHECK" and v != "true")
@@ -410,6 +446,31 @@ def _open_webui(ledger: Ledger, r: Runtime) -> None:
                      description="Open WebUI version check against the GitHub releases API",
                      tags=["vendor-outbound-default", "update-check"],
                      extra=[Evidence("vendor_documented", SRC_OWUI_MAIN, "requests releases/latest")])
+    # Bundled Chroma vector store: its product telemetry client is PostHog-based. Open WebUI passes
+    # anonymized_telemetry=False to Chroma, its image sets ANONYMIZED_TELEMETRY=false, and the PostHog
+    # client in the pinned Chroma release is a no-op. Recorded so readers can see it was checked.
+    ledger.add(Row(id="telemetry:open-webui:posthog", area="telemetry", component="open-webui", target="posthog (via chromadb)",
+                   description="Product telemetry of the bundled Chroma vector store (PostHog client)",
+                   status="disabled", requirement="runtime_optional", tags=["library"],
+                   evidence=[Evidence("vendor_documented", SRC_OWUI_CHROMA, "Chroma client created with anonymized_telemetry=False"),
+                             Evidence("vendor_documented", SRC_OWUI_DOCKERFILE, "image sets ANONYMIZED_TELEMETRY=false"),
+                             Evidence("vendor_documented", SRC_CHROMA_POSTHOG, "PostHog capture() does nothing in chromadb 1.5.9")]))
+    # OpenTelemetry export: off by default; when the operator turns it on, record where it goes
+    if any(v.strip().lower() == "true" for _, v in r.get("ENABLE_OTEL")):
+        endpoints = [(lab, v) for k in ("OTEL_EXPORTER_OTLP_ENDPOINT", "OTEL_METRICS_EXPORTER_OTLP_ENDPOINT",
+                                        "OTEL_LOGS_EXPORTER_OTLP_ENDPOINT") for lab, v in r.get(k)]
+        if not endpoints:
+            endpoints = [("default", "http://localhost:4317")]
+        for lab, v in endpoints:
+            host = host_of(v) if "://" in v else v.split(":")[0]
+            if not host:
+                continue
+            ledger.add(Row(id=f"telemetry:open-webui:otel:{host}", area="telemetry", component="open-webui", target=host,
+                           description="OpenTelemetry export switched on by the operator (traces, metrics or logs)",
+                           status="enabled", requirement="runtime_optional",
+                           tags=["operator-configured", "local" if is_local_host(host) else "external"],
+                           evidence=[Evidence("configured", lab, f"ENABLE_OTEL=true, endpoint {safe_url(v) if '://' in v else host}"),
+                                     Evidence("vendor_documented", SRC_OWUI_ENV, "ENABLE_OTEL defaults to False")]))
 
 
 def _lm_studio(ledger: Ledger, r: Runtime) -> None:

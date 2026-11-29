@@ -8,6 +8,7 @@ Nothing in this module writes to the host or opens a network connection.
 from __future__ import annotations
 
 import os
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -38,6 +39,9 @@ class HostContext:
     extra_model_dirs: list[Path] = field(default_factory=list)
     config_files: list[Path] = field(default_factory=list)
     unreadable: set[str] = field(default_factory=set)
+    docker: bool = True
+    imports: list[str] = field(default_factory=list)  # "kind:path" or "path" (see unplugcheck.importers)
+    docker_runner: Callable[[list[str]], str] | None = None  # tests inject a fake 'docker' here
 
     def __post_init__(self) -> None:
         self.root = Path(self.root)

@@ -17,10 +17,33 @@ All notable changes are recorded here. The format follows
 - JSON and Markdown reports with a deterministic report hash; JSON Schema.
 - `unplugcheck scan` and `unplugcheck rubric`.
 
+### Added (milestone 2)
+- Hardware collector: GPUs (PCI), NVIDIA, AMD and Intel kernel drivers, video BIOS and GSP firmware,
+  CUDA and ROCm versions, the NVIDIA licensing client (`nvidia-gridd`), the last fwupd HSI score
+  (database opened read-only) and fwupd/LVFS firmware remotes. Breaker UC-B06 is now assessed.
+- MCP client configurations: Claude Desktop, Claude Code, Cursor, VS Code, Windsurf, Copilot CLI,
+  Gemini CLI, Zed and Codex. Remote servers trigger UC-B02. `npx`, `uvx` and `docker run` servers are
+  recorded as fetch-at-start update channels, and a custom npm registry in `~/.npmrc` is respected.
+- Container inventory from Docker's state files, or from `docker ps` on the local socket only
+  (`--no-docker` turns it off). Container environments feed the runtime switch checks.
+- Open WebUI: a row for the bundled Chroma (PostHog) telemetry, recorded as off with sources, and
+  OpenTelemetry export rows when the operator switches it on.
+- Importers: Dave JSON and SARIF, any SARIF 2.1.0 log, iscooked JSON (schema 1), llm-egress-watch
+  JSONL, and CycloneDX 1.4–1.6 (ML-BOM). Egress that contradicts a configured "off" flips that row on.
+- Exporters: self-contained HTML, SARIF 2.1.0 (validated against the OASIS schema) and CycloneDX 1.6
+  (validated against the official schema). `--out` writes all formats.
+- Baseline diff: `--baseline`, `--fail-on-regression` (exit 4) and `unplugcheck diff`.
+- Jurisdiction dataset 0.2: added dl.google.com, registry.npmjs.org (GitHub), licensing.nvidia.com,
+  and a new LVFS record (42 organisations, every fact sourced).
+
+### Changed
+- Rubric v0 (still a draft): UC-B02 now also covers remote MCP servers, UC-B04 ignores models that
+  appear only in an imported BOM, and UC-B06 is assessed from 0.1.
+- Report schema 0.2 adds `containers`, `imports` and an optional `baseline_diff`.
+- Ledger rows merged by id now combine list attributes (for example, all images from one registry).
+
 ### Planned before 0.1.0
-- Hardware collector: GPU driver and firmware, fwupd HSI, licence daemons (assesses UC-B06).
-- Importers: Dave, iscooked, egress-monitor logs, CycloneDX ML-BOM.
-- HTML, SARIF and CycloneDX output; baseline diff; MCP client configuration; container image inventory.
+- Publish to PyPI and a container registry; first public repository.
 
 ### Planned for 0.2.0
 - Disconnect drill (assesses UC-B07 and enables L4).

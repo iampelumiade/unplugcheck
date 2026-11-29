@@ -15,6 +15,34 @@ def test_scanner_makes_no_network_calls():
         assert not banned.search(py.read_text()), py
 
 
+def test_only_the_container_inventory_runs_a_command():
+    pattern = re.compile(r"^\s*(import|from)\s+(subprocess|os\.system)\b|os\.system\(|os\.popen\(", re.M)
+    users = sorted(str(p.relative_to(SRC)) for p in SRC.rglob("*.py") if pattern.search(p.read_text()))
+    assert users == ["collectors/containers.py"]
+    text = (SRC / "collectors/containers.py").read_text()
+    assert '"--host", DOCKER_SOCKET' in text and "timeout=TIMEOUT_S" in text and "shell=True" not in text
+
+
+def test_sqlite_opened_read_only():
+    text = (SRC / "collectors/hardware.py").read_text()
+    assert "mode=ro&immutable=1" in text
+
+
+def test_full_fixture_scan_is_fast(host):
+    import time
+
+    from conftest import docker_state, gpu_host, mcp_home
+
+    from unplugcheck.hostctx import HostContext
+    from unplugcheck.scan import run
+    gpu_host(host)
+    mcp_home(host / "home/alice")
+    docker_state(host)
+    t = time.monotonic()
+    run(HostContext(root=host))
+    assert time.monotonic() - t < 5
+
+
 def test_rubric_is_labelled_as_own_and_credits_eu_csf():
     text = (SRC / "rubric" / "v0.yaml").read_text()
     assert "OWN method" in text and "not a standard" in text

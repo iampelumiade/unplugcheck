@@ -10,13 +10,20 @@ own published findings come only from hosts the maintainers own.
 ## Read-only
 
 - It opens files for reading only and never changes configuration, services or models.
+- It runs no commands, with one exception. When scanning the live host and Docker's state files
+  are not readable, it runs `docker ps` and `docker inspect`. These are read-only, use a 10-second
+  timeout, and always target the local socket (`--host unix:///var/run/docker.sock`), so a remote
+  `DOCKER_HOST` or context is never contacted. `--no-docker` turns this off.
+- fwupd's database is opened read-only and immutable, so no lock or journal files are written.
+- It never reads NVIDIA licensing client tokens; it only counts them.
 - It does not run the AI tools it inspects. (The v0.2 disconnect drill will run your own
   smoke test, only when you ask for it explicitly.)
 - The container instructions mount the host read-only (`:ro`).
 
 ## Offline, no telemetry
 
-- The scanner makes no network calls; a test enforces this.
+- The scanner makes no network calls; a test enforces this. The HTML report loads nothing from
+  the network either.
 - It sends nothing anywhere. Reports are written only where you ask.
 - Running the container with `--network none` makes this checkable.
 

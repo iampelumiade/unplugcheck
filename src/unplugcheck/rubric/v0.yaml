@@ -43,8 +43,8 @@ breakers:
     name: external-ai-endpoint
     cap: L1
     assessed_from: "0.1"
-    title: External AI API endpoint configured
-    trigger: A runtime's configuration names an AI API endpoint that is not a local or private address.
+    title: External AI API endpoint or remote MCP server configured
+    trigger: A runtime's configuration names an AI API endpoint, or an AI client is configured with a remote MCP server, at an address that is not local or private.
   - id: UC-B03
     name: vendor-outbound-on
     cap: L1
@@ -56,7 +56,7 @@ breakers:
     cap: L2
     assessed_from: "0.1"
     title: Model licence, origin or digest not recorded
-    trigger: A stored model has no detectable licence, no detectable origin, or no computed SHA-256.
+    trigger: A model stored on this host has no detectable licence, no detectable origin, or no computed SHA-256. (Models only declared in an imported BOM and not found on the host do not count.)
   - id: UC-B05
     name: external-update-channel
     cap: L2
@@ -66,9 +66,9 @@ breakers:
   - id: UC-B06
     name: online-licence-validation
     cap: L2
-    assessed_from: "0.1 (not yet assessed; hardware collector)"
+    assessed_from: "0.1"
     title: Runtime component needs online licence validation
-    trigger: A driver or runtime component stops without a recurring external licence check (for example, a GPU licence server).
+    trigger: A licensing client for a GPU, driver or runtime component is configured (for example the NVIDIA License System client, nvidia-gridd) and its licence server is outside the operator's network or could not be shown to be on it.
   - id: UC-B07
     name: runtime-internet-required
     cap: L1

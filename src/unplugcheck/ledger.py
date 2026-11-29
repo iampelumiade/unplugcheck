@@ -89,6 +89,8 @@ class Ledger:
         self._rows: dict[str, Row] = {}
         self.inventory: dict[str, dict] = {}
         self.limitations: set[str] = set()
+        self.containers: list = []
+        self.imports: list[dict] = []
 
     def add(self, row: Row) -> Row:
         """Add a row, merging evidence and tags if the same id already exists."""
@@ -106,7 +108,14 @@ class Ledger:
         if existing.requirement == "unknown" and row.requirement != "unknown":
             existing.requirement = row.requirement
         for k, v in row.attributes.items():
-            existing.attributes.setdefault(k, v)
+            old = existing.attributes.get(k)
+            if isinstance(old, list) and isinstance(v, list):
+                try:
+                    existing.attributes[k] = sorted(set(old) | set(v))
+                except TypeError:  # unhashable items: keep order, drop exact duplicates
+                    existing.attributes[k] = old + [x for x in v if x not in old]
+            else:
+                existing.attributes.setdefault(k, v)
         return existing
 
     def note_component(self, name: str, how: str, detail: str = "") -> None:

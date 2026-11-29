@@ -9,7 +9,7 @@ import yaml
 
 from unplugcheck.ledger import Ledger
 
-ASSESSED_NOW = {"UC-B01", "UC-B02", "UC-B03", "UC-B04", "UC-B05"}
+ASSESSED_NOW = {"UC-B01", "UC-B02", "UC-B03", "UC-B04", "UC-B05", "UC-B06"}
 
 
 @dataclass
@@ -48,19 +48,25 @@ def evaluate(ledger: Ledger, rubric: Rubric, runtimes_found: bool, models_found:
 
     for row in ledger.rows:
         tags = set(row.tags)
-        if row.area == "cloud_api" and "ai-api" in tags and "external" in tags:
+        if row.area == "cloud_api" and tags & {"ai-api", "mcp-remote"} and "external" in tags:
             row.breakers.append("UC-B02")
             hit("UC-B02", row.id)
         if "vendor-outbound-default" in tags and row.status in ("enabled", "unknown"):
             row.breakers.append("UC-B03")
             hit("UC-B03", row.id)
-        if row.area == "model" and tags & {"licence-unknown", "origin-unknown", "digest-not-verified"}:
+        if row.area == "model" and "not-found-on-host" not in tags \
+                and tags & {"licence-unknown", "origin-unknown", "digest-not-verified"}:
             row.breakers.append("UC-B04")
             hit("UC-B04", row.id)
         if row.area == "update_channel" and "internal-mirror" not in tags and row.status != "disabled" \
                 and (row.jurisdiction or {}).get("country") != "local":
             row.breakers.append("UC-B05")
             hit("UC-B05", row.id)
+
+        if row.area == "hardware" and "online-licence-validation" in tags and "local-licence-server" not in tags \
+                and row.status != "disabled":
+            row.breakers.append("UC-B06")
+            hit("UC-B06", row.id)
 
     if runtimes_found and models_found == 0:
         hit("UC-B01", "(no model rows)")
