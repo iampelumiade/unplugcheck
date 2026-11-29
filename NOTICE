@@ -1,0 +1,12 @@
+unplugcheck
+Copyright 2026 Michael Adedeji and unplugcheck contributors
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+The jurisdiction dataset in src/unplugcheck/data/jurisdiction/ is licensed under
+Creative Commons Attribution 4.0 International (CC-BY-4.0). Some entries cite facts
+from Wikidata (CC0) and from the public legal pages of the organisations listed.
+
+The weakest-link idea in the unplugcheck rubric is credited to the European
+Commission's Cloud Sovereignty Framework v1.2.1 (October 2025). The rubric itself
+is the project's own work and is not endorsed by the European Commission.

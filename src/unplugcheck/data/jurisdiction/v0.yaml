@@ -1,0 +1,702 @@
+# unplugcheck jurisdiction dataset. Licence: CC-BY-4.0 (see data/jurisdiction/LICENCE.md).
+# Every fact carries a source URL; see docs/jurisdiction-data.md for how to correct or add records.
+dataset: unplugcheck-jurisdiction
+version: '0.1'
+licence: CC-BY-4.0
+reviewed: '2026-11-29'
+notice: 'Each record names the organisation that controls a domain or model namespace and the country whose law most directly
+  applies to it, with the basis and sources for that claim. ''country: null'' means unknown. This is a starting point for
+  review, not legal advice. Corrections with sources are welcome.'
+organisations:
+- id: ollama
+  name: Ollama Inc.
+  country: US
+  basis: governing law of the vendor's terms (State of California)
+  parent: null
+  domains:
+  - name: ollama.com
+    source: https://raw.githubusercontent.com/ollama/ollama/main/app/updater/updater.go
+    supports: desktop updater checks https://ollama.com/api/update
+  - name: registry.ollama.ai
+    source: https://raw.githubusercontent.com/ollama/ollama/main/types/model/name.go
+    supports: default model registry host in Ollama source
+  hf_orgs: []
+  sources:
+  - url: https://ollama.com/terms
+    supports: Terms governed by the laws of the State of California; arbitration in San Francisco
+  - url: https://ollama.com/privacy
+    supports: legal name Ollama Inc.
+  reviewed: '2026-11-29'
+  other_countries: []
+- id: hugging-face
+  name: Hugging Face, Inc.
+  country: US
+  basis: contracting entity in the terms of service (a Delaware corporation; New York governing law)
+  parent: null
+  other_countries:
+  - country: FR
+    why: EU main establishment is Hugging Face SAS, Paris (privacy policy); Wikidata also records Paris as headquarters
+  domains:
+  - name: huggingface.co
+    source: https://huggingface.co/terms-of-service
+    supports: service domain of Hugging Face, Inc.
+  - name: hf.co
+    source: https://huggingface.co/docs/hub/ollama
+    supports: Hub short domain used for model pulls (hf.co/{user}/{repo})
+  hf_orgs: []
+  sources:
+  - url: https://huggingface.co/terms-of-service
+    supports: Hugging Face, Inc., a Delaware corporation; governed by the law of the State of New York
+  - url: https://huggingface.co/privacy
+    supports: 'EU main establishment: Hugging Face SAS, Paris'
+  - url: https://www.wikidata.org/wiki/Q108943604
+    supports: country, headquarters location and parent organisation (Wikidata statements P17, P159, P749)
+  reviewed: '2026-11-29'
+- id: element-labs
+  name: Element Labs, Inc. (LM Studio)
+  country: US
+  basis: contracting entity and notice address in the terms (Wilmington, Delaware; New York governing law)
+  parent: null
+  domains:
+  - name: lmstudio.ai
+    source: https://lmstudio.ai/app-privacy
+    supports: LM Studio privacy policy issued by Element Labs
+  hf_orgs: []
+  sources:
+  - url: https://lmstudio.ai/terms
+    supports: agreement with Element Labs, Inc.; notice address in Delaware; laws of the State of New York
+  reviewed: '2026-11-29'
+  other_countries: []
+- id: open-webui
+  name: Open WebUI, Inc.
+  country: US
+  basis: copyright agent address in the website terms (San Francisco, California)
+  parent: null
+  domains:
+  - name: openwebui.com
+    source: https://openwebui.com/terms
+    supports: website belongs to Open WebUI, Inc.
+  hf_orgs: []
+  sources:
+  - url: https://openwebui.com/terms
+    supports: site belongs to Open WebUI, Inc.; copyright agent address San Francisco, California
+  reviewed: '2026-11-29'
+  other_countries: []
+- id: vllm-project
+  name: vLLM project (operator of the usage-statistics server not stated)
+  country: null
+  basis: 'unknown: the documentation names the project but not a legal operator'
+  parent: null
+  domains:
+  - name: stats.vllm.ai
+    source: https://raw.githubusercontent.com/vllm-project/vllm/main/vllm/envs.py
+    supports: default VLLM_USAGE_STATS_SERVER
+  hf_orgs: []
+  sources:
+  - url: https://docs.vllm.ai/en/latest/usage/usage_stats/
+    supports: usage statistics collection and opt-out switches
+  reviewed: '2026-11-29'
+  other_countries: []
+- id: docker
+  name: Docker, Inc.
+  country: US
+  basis: headquarters (Wikidata) and notice address in the terms (Palo Alto, California)
+  parent: null
+  domains:
+  - name: docker.com
+    source: https://www.docker.com/legal/docker-terms-service/
+    supports: domain operated by this organisation
+  - name: docker.io
+    source: https://docs.docker.com/docker-hub/image-library/mirror/
+    supports: Docker Hub registry host (registry-1.docker.io)
+  hf_orgs: []
+  sources:
+  - url: https://www.wikidata.org/wiki/Q21892650
+    supports: country, headquarters location and parent organisation (Wikidata statements P17, P159, P749)
+  - url: https://www.docker.com/legal/docker-terms-service/
+    supports: Docker, Inc., Palo Alto, CA, USA
+  reviewed: '2026-11-29'
+  other_countries: []
+- id: github
+  name: GitHub
+  country: US
+  basis: headquarters (Wikidata)
+  parent: microsoft
+  domains:
+  - name: github.com
+    source: https://www.wikidata.org/wiki/Q364
+    supports: official website (covers api.github.com)
+  - name: ghcr.io
+    source: https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry
+    supports: GitHub Container registry host
+  hf_orgs: []
+  sources:
+  - url: https://www.wikidata.org/wiki/Q364
+    supports: country, headquarters location and parent organisation (Wikidata statements P17, P159, P749)
+  - url: https://github.blog/news-insights/company-news/github-microsoft/
+    supports: announcement of Microsoft's acquisition of GitHub
+  reviewed: '2026-11-29'
+  other_countries: []
+- id: microsoft
+  name: Microsoft
+  country: US
+  basis: headquarters (Wikidata)
+  parent: null
+  domains:
+  - name: microsoft.com
+    source: https://www.wikidata.org/wiki/Q2283
+    supports: official website
+  hf_orgs:
+  - name: microsoft
+    source: https://huggingface.co/microsoft
+    supports: Hugging Face organisation namespace used by this developer
+  sources:
+  - url: https://www.wikidata.org/wiki/Q2283
+    supports: country, headquarters location and parent organisation (Wikidata statements P17, P159, P749)
+  reviewed: '2026-11-29'
+  other_countries: []
+- id: google
+  name: Google
+  country: US
+  basis: headquarters (Wikidata)
+  parent: alphabet
+  domains:
+  - name: generativelanguage.googleapis.com
+    source: https://ai.google.dev/api
+    supports: Gemini API host
+  hf_orgs:
+  - name: google
+    source: https://huggingface.co/google
+    supports: Hugging Face organisation namespace used by this developer
+  sources:
+  - url: https://www.wikidata.org/wiki/Q95
+    supports: country, headquarters location and parent organisation (Wikidata statements P17, P159, P749)
+  reviewed: '2026-11-29'
+  other_countries: []
+- id: alphabet
+  name: Alphabet Inc.
+  country: US
+  basis: headquarters (Wikidata)
+  parent: null
+  domains: []
+  hf_orgs: []
+  sources:
+  - url: https://www.wikidata.org/wiki/Q20800404
+    supports: country, headquarters location and parent organisation (Wikidata statements P17, P159, P749)
+  reviewed: '2026-11-29'
+  other_countries: []
+- id: meta
+  name: Meta Platforms
+  country: US
+  basis: headquarters (Wikidata)
+  parent: null
+  domains:
+  - name: meta.com
+    source: https://www.wikidata.org/wiki/Q380
+    supports: official website
+  hf_orgs:
+  - name: meta-llama
+    source: https://huggingface.co/meta-llama
+    supports: Hugging Face organisation namespace used by this developer
+  sources:
+  - url: https://www.wikidata.org/wiki/Q380
+    supports: country, headquarters location and parent organisation (Wikidata statements P17, P159, P749)
+  reviewed: '2026-11-29'
+  other_countries: []
+- id: mistral-ai
+  name: Mistral AI
+  country: FR
+  basis: headquarters (Wikidata)
+  parent: null
+  domains:
+  - name: mistral.ai
+    source: https://raw.githubusercontent.com/mistralai/client-python/main/README.md
+    supports: API host api.mistral.ai in the official client
+  hf_orgs:
+  - name: mistralai
+    source: https://huggingface.co/mistralai
+    supports: Hugging Face organisation namespace used by this developer
+  sources:
+  - url: https://www.wikidata.org/wiki/Q119718658
+    supports: country, headquarters location and parent organisation (Wikidata statements P17, P159, P749)
+  reviewed: '2026-11-29'
+  other_countries: []
+- id: openai
+  name: OpenAI
+  country: US
+  basis: headquarters (Wikidata)
+  parent: null
+  domains:
+  - name: openai.com
+    source: https://platform.openai.com/docs/api-reference/introduction
+    supports: API host api.openai.com
+  hf_orgs:
+  - name: openai
+    source: https://huggingface.co/openai
+    supports: Hugging Face organisation namespace used by this developer
+  sources:
+  - url: https://www.wikidata.org/wiki/Q21708200
+    supports: country, headquarters location and parent organisation (Wikidata statements P17, P159, P749)
+  reviewed: '2026-11-29'
+  other_countries: []
+- id: anthropic
+  name: Anthropic
+  country: US
+  basis: headquarters (Wikidata)
+  parent: null
+  domains:
+  - name: anthropic.com
+    source: https://docs.anthropic.com/en/api/overview
+    supports: API host api.anthropic.com
+  hf_orgs: []
+  sources:
+  - url: https://www.wikidata.org/wiki/Q116758847
+    supports: country, headquarters location and parent organisation (Wikidata statements P17, P159, P749)
+  reviewed: '2026-11-29'
+  other_countries: []
+- id: alibaba-group
+  name: Alibaba Group
+  country: CN
+  basis: headquarters (Wikidata)
+  parent: null
+  other_countries:
+  - country: KY
+    why: Wikidata also records George Town, Cayman Islands as a headquarters location
+  domains:
+  - name: alibabagroup.com
+    source: https://www.wikidata.org/wiki/Q1359568
+    supports: official website
+  hf_orgs:
+  - name: Qwen
+    source: https://raw.githubusercontent.com/QwenLM/Qwen3/main/README.md
+    supports: Hugging Face organisation namespace used by this developer
+  sources:
+  - url: https://www.wikidata.org/wiki/Q1359568
+    supports: country, headquarters location and parent organisation (Wikidata statements P17, P159, P749)
+  reviewed: '2026-11-29'
+- id: alibaba-cloud
+  name: Alibaba Cloud
+  country: CN
+  basis: country (Wikidata)
+  parent: null
+  domains:
+  - name: aliyuncs.com
+    source: https://help.aliyun.com/zh/model-studio/compatibility-of-openai-with-dashscope
+    supports: DashScope API host dashscope.aliyuncs.com
+  - name: alibabacloud.com
+    source: https://www.wikidata.org/wiki/Q17062154
+    supports: official website
+  hf_orgs: []
+  sources:
+  - url: https://www.wikidata.org/wiki/Q17062154
+    supports: country, headquarters location and parent organisation (Wikidata statements P17, P159, P749)
+  reviewed: '2026-11-29'
+  other_countries: []
+- id: deepseek
+  name: DeepSeek
+  country: CN
+  basis: headquarters (Wikidata)
+  parent: high-flyer
+  domains:
+  - name: deepseek.com
+    source: https://api-docs.deepseek.com/
+    supports: API host api.deepseek.com
+  hf_orgs:
+  - name: deepseek-ai
+    source: https://huggingface.co/deepseek-ai
+    supports: Hugging Face organisation namespace used by this developer
+  sources:
+  - url: https://www.wikidata.org/wiki/Q131577453
+    supports: country, headquarters location and parent organisation (Wikidata statements P17, P159, P749)
+  reviewed: '2026-11-29'
+  other_countries: []
+- id: high-flyer
+  name: High-Flyer
+  country: CN
+  basis: headquarters (Wikidata)
+  parent: null
+  domains: []
+  hf_orgs: []
+  sources:
+  - url: https://www.wikidata.org/wiki/Q116949516
+    supports: country, headquarters location and parent organisation (Wikidata statements P17, P159, P749)
+  reviewed: '2026-11-29'
+  other_countries: []
+- id: nvidia
+  name: NVIDIA
+  country: US
+  basis: headquarters (Wikidata)
+  parent: null
+  domains:
+  - name: developer.download.nvidia.com
+    source: https://docs.nvidia.com/cuda/cuda-installation-guide-linux/
+    supports: CUDA package repository host
+  - name: nvcr.io
+    source: https://docs.nvidia.com/ngc/latest/ngc-catalog-user-guide.html
+    supports: NGC container registry host
+  - name: nvidia.com
+    source: https://www.wikidata.org/wiki/Q182477
+    supports: official website
+  hf_orgs:
+  - name: nvidia
+    source: https://huggingface.co/nvidia
+    supports: Hugging Face organisation namespace used by this developer
+  sources:
+  - url: https://www.wikidata.org/wiki/Q182477
+    supports: country, headquarters location and parent organisation (Wikidata statements P17, P159, P749)
+  reviewed: '2026-11-29'
+  other_countries: []
+- id: amd
+  name: AMD
+  country: US
+  basis: headquarters (Wikidata)
+  parent: null
+  domains:
+  - name: repo.radeon.com
+    source: https://rocm.docs.amd.com/projects/install-on-linux/en/latest/install/install-methods/package-manager/package-manager-ubuntu.html
+    supports: ROCm package repository host
+  - name: amd.com
+    source: https://www.wikidata.org/wiki/Q128896
+    supports: official website
+  hf_orgs:
+  - name: amd
+    source: https://huggingface.co/amd
+    supports: Hugging Face organisation namespace used by this developer
+  sources:
+  - url: https://www.wikidata.org/wiki/Q128896
+    supports: country, headquarters location and parent organisation (Wikidata statements P17, P159, P749)
+  reviewed: '2026-11-29'
+  other_countries: []
+- id: intel
+  name: Intel
+  country: US
+  basis: headquarters (Wikidata)
+  parent: null
+  domains:
+  - name: intel.com
+    source: https://www.wikidata.org/wiki/Q248
+    supports: official website
+  hf_orgs:
+  - name: intel
+    source: https://huggingface.co/intel
+    supports: Hugging Face organisation namespace used by this developer
+  sources:
+  - url: https://www.wikidata.org/wiki/Q248
+    supports: country, headquarters location and parent organisation (Wikidata statements P17, P159, P749)
+  reviewed: '2026-11-29'
+  other_countries: []
+- id: canonical
+  name: Canonical Ltd.
+  country: GB
+  basis: headquarters (Wikidata)
+  parent: null
+  domains:
+  - name: ubuntu.com
+    source: https://ubuntu.com/legal
+    supports: Ubuntu website operated by Canonical (covers archive.ubuntu.com, security.ubuntu.com)
+  - name: canonical.com
+    source: https://www.wikidata.org/wiki/Q39064
+    supports: official website
+  hf_orgs: []
+  sources:
+  - url: https://www.wikidata.org/wiki/Q39064
+    supports: country, headquarters location and parent organisation (Wikidata statements P17, P159, P749)
+  reviewed: '2026-11-29'
+  other_countries: []
+- id: red-hat
+  name: Red Hat
+  country: US
+  basis: headquarters (Wikidata)
+  parent: ibm
+  domains:
+  - name: redhat.com
+    source: https://www.wikidata.org/wiki/Q485593
+    supports: official website
+  - name: quay.io
+    source: https://www.redhat.com/en/technologies/cloud-computing/quay
+    supports: Red Hat Quay hosted registry
+  hf_orgs: []
+  sources:
+  - url: https://www.wikidata.org/wiki/Q485593
+    supports: country, headquarters location and parent organisation (Wikidata statements P17, P159, P749)
+  reviewed: '2026-11-29'
+  other_countries: []
+- id: ibm
+  name: IBM
+  country: US
+  basis: headquarters (Wikidata)
+  parent: null
+  domains:
+  - name: ibm.com
+    source: https://www.wikidata.org/wiki/Q37156
+    supports: official website
+  hf_orgs:
+  - name: ibm-granite
+    source: https://huggingface.co/ibm-granite
+    supports: Hugging Face organisation namespace used by this developer
+  sources:
+  - url: https://www.wikidata.org/wiki/Q37156
+    supports: country, headquarters location and parent organisation (Wikidata statements P17, P159, P749)
+  reviewed: '2026-11-29'
+  other_countries: []
+- id: psf
+  name: Python Software Foundation
+  country: US
+  basis: headquarters (Wikidata)
+  parent: null
+  domains:
+  - name: pypi.org
+    source: https://pypi.org/
+    supports: PyPI is run by the Python Software Foundation
+  - name: python.org
+    source: https://www.wikidata.org/wiki/Q83818
+    supports: official website
+  hf_orgs: []
+  sources:
+  - url: https://www.wikidata.org/wiki/Q83818
+    supports: country, headquarters location and parent organisation (Wikidata statements P17, P159, P749)
+  reviewed: '2026-11-29'
+  other_countries: []
+- id: cloudflare
+  name: Cloudflare
+  country: US
+  basis: headquarters (Wikidata)
+  parent: null
+  domains:
+  - name: cloudflare.com
+    source: https://www.wikidata.org/wiki/Q4778915
+    supports: official website
+  hf_orgs: []
+  sources:
+  - url: https://www.wikidata.org/wiki/Q4778915
+    supports: country, headquarters location and parent organisation (Wikidata statements P17, P159, P749)
+  reviewed: '2026-11-29'
+  other_countries: []
+- id: aws
+  name: Amazon Web Services
+  country: US
+  basis: headquarters (Wikidata)
+  parent: amazon
+  domains:
+  - name: amazonaws.com
+    source: https://docs.aws.amazon.com/general/latest/gr/rande.html
+    supports: AWS service endpoint domain
+  hf_orgs: []
+  sources:
+  - url: https://www.wikidata.org/wiki/Q456157
+    supports: country, headquarters location and parent organisation (Wikidata statements P17, P159, P749)
+  reviewed: '2026-11-29'
+  other_countries: []
+- id: amazon
+  name: Amazon
+  country: US
+  basis: headquarters (Wikidata)
+  parent: null
+  domains: []
+  hf_orgs: []
+  sources:
+  - url: https://www.wikidata.org/wiki/Q3884
+    supports: country, headquarters location and parent organisation (Wikidata statements P17, P159, P749)
+  reviewed: '2026-11-29'
+  other_countries: []
+- id: cohere
+  name: Cohere
+  country: CA
+  basis: headquarters (Wikidata)
+  parent: null
+  other_countries:
+  - country: US
+    why: Wikidata also records San Francisco as a headquarters location
+  domains:
+  - name: cohere.com
+    source: https://docs.cohere.com/v2/reference/chat
+    supports: API host api.cohere.com
+  hf_orgs:
+  - name: CohereLabs
+    source: https://huggingface.co/CohereLabs
+    supports: Hugging Face organisation namespace used by this developer
+  sources:
+  - url: https://www.wikidata.org/wiki/Q110363143
+    supports: country, headquarters location and parent organisation (Wikidata statements P17, P159, P749)
+  reviewed: '2026-11-29'
+- id: stability-ai
+  name: Stability AI
+  country: GB
+  basis: headquarters (Wikidata)
+  parent: null
+  domains: []
+  hf_orgs:
+  - name: stabilityai
+    source: https://huggingface.co/stabilityai
+    supports: Hugging Face organisation namespace used by this developer
+  sources:
+  - url: https://www.wikidata.org/wiki/Q123592234
+    supports: country, headquarters location and parent organisation (Wikidata statements P17, P159, P749)
+  reviewed: '2026-11-29'
+  other_countries: []
+- id: tii
+  name: Technology Innovation Institute
+  country: AE
+  basis: country (Wikidata)
+  parent: null
+  domains: []
+  hf_orgs:
+  - name: tiiuae
+    source: https://huggingface.co/tiiuae
+    supports: Hugging Face organisation namespace used by this developer
+  sources:
+  - url: https://www.wikidata.org/wiki/Q103813517
+    supports: country, headquarters location and parent organisation (Wikidata statements P17, P159, P749)
+  reviewed: '2026-11-29'
+  other_countries: []
+- id: moonshot-ai
+  name: Moonshot AI
+  country: CN
+  basis: headquarters (Wikidata)
+  parent: null
+  domains: []
+  hf_orgs:
+  - name: moonshotai
+    source: https://huggingface.co/moonshotai/Kimi-K2-Instruct/raw/main/README.md
+    supports: Hugging Face organisation namespace used by this developer
+  sources:
+  - url: https://www.wikidata.org/wiki/Q130270266
+    supports: country, headquarters location and parent organisation (Wikidata statements P17, P159, P749)
+  reviewed: '2026-11-29'
+  other_countries: []
+- id: zhipu-ai
+  name: Zhipu AI
+  country: CN
+  basis: headquarters (Wikidata)
+  parent: null
+  domains: []
+  hf_orgs:
+  - name: zai-org
+    source: https://huggingface.co/zai-org/GLM-4.5/raw/main/README.md
+    supports: Hugging Face organisation namespace used by this developer
+  sources:
+  - url: https://www.wikidata.org/wiki/Q129572031
+    supports: country, headquarters location and parent organisation (Wikidata statements P17, P159, P749)
+  reviewed: '2026-11-29'
+  other_countries: []
+- id: baidu
+  name: Baidu
+  country: CN
+  basis: headquarters (Wikidata)
+  parent: null
+  domains: []
+  hf_orgs:
+  - name: baidu
+    source: https://huggingface.co/baidu
+    supports: Hugging Face organisation namespace used by this developer
+  sources:
+  - url: https://www.wikidata.org/wiki/Q14772
+    supports: country, headquarters location and parent organisation (Wikidata statements P17, P159, P749)
+  reviewed: '2026-11-29'
+  other_countries: []
+- id: tencent
+  name: Tencent
+  country: CN
+  basis: country (Wikidata)
+  parent: null
+  other_countries:
+  - country: KY
+    why: Wikidata also records Grand Cayman as a headquarters location
+  domains: []
+  hf_orgs:
+  - name: tencent
+    source: https://huggingface.co/tencent
+    supports: Hugging Face organisation namespace used by this developer
+  sources:
+  - url: https://www.wikidata.org/wiki/Q860580
+    supports: country, headquarters location and parent organisation (Wikidata statements P17, P159, P749)
+  reviewed: '2026-11-29'
+- id: apple
+  name: Apple Inc.
+  country: US
+  basis: headquarters (Wikidata)
+  parent: null
+  domains: []
+  hf_orgs:
+  - name: apple
+    source: https://huggingface.co/apple
+    supports: Hugging Face organisation namespace used by this developer
+  sources:
+  - url: https://www.wikidata.org/wiki/Q312
+    supports: country, headquarters location and parent organisation (Wikidata statements P17, P159, P749)
+  reviewed: '2026-11-29'
+  other_countries: []
+- id: ai2
+  name: Allen Institute for AI (Ai2)
+  country: US
+  basis: headquarters (Wikidata)
+  parent: null
+  domains: []
+  hf_orgs:
+  - name: allenai
+    source: https://huggingface.co/allenai
+    supports: Hugging Face organisation namespace used by this developer
+  sources:
+  - url: https://www.wikidata.org/wiki/Q16002567
+    supports: country, headquarters location and parent organisation (Wikidata statements P17, P159, P749)
+  reviewed: '2026-11-29'
+  other_countries: []
+- id: black-forest-labs
+  name: Black Forest Labs
+  country: DE
+  basis: headquarters (Wikidata)
+  parent: null
+  other_countries:
+  - country: US
+    why: Wikidata also lists the United States as a country
+  domains: []
+  hf_orgs:
+  - name: black-forest-labs
+    source: https://huggingface.co/black-forest-labs
+    supports: Hugging Face organisation namespace used by this developer
+  sources:
+  - url: https://www.wikidata.org/wiki/Q128801641
+    supports: country, headquarters location and parent organisation (Wikidata statements P17, P159, P749)
+  reviewed: '2026-11-29'
+- id: debian
+  name: Debian project
+  country: null
+  basis: 'unknown: a community project; assets are held by Software in the Public Interest (see spi)'
+  parent: spi
+  domains:
+  - name: debian.org
+    source: https://www.debian.org/mirror/list
+    supports: deb.debian.org mirror network
+  hf_orgs: []
+  sources:
+  - url: https://www.debian.org/intro/organization
+    supports: Debian's relationship with Software in the Public Interest
+  reviewed: '2026-11-29'
+  other_countries: []
+- id: spi
+  name: Software in the Public Interest
+  country: US
+  basis: headquarters (Wikidata)
+  parent: null
+  domains: []
+  hf_orgs: []
+  sources:
+  - url: https://www.wikidata.org/wiki/Q685777
+    supports: country, headquarters location and parent organisation (Wikidata statements P17, P159, P749)
+  reviewed: '2026-11-29'
+  other_countries: []
+- id: linux-foundation
+  name: Linux Foundation
+  country: US
+  basis: headquarters (Wikidata)
+  parent: null
+  domains:
+  - name: linuxfoundation.org
+    source: https://www.wikidata.org/wiki/Q858851
+    supports: official website
+  hf_orgs: []
+  sources:
+  - url: https://www.wikidata.org/wiki/Q858851
+    supports: country, headquarters location and parent organisation (Wikidata statements P17, P159, P749)
+  reviewed: '2026-11-29'
+  other_countries: []

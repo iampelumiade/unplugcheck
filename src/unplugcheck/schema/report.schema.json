@@ -1,0 +1,324 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://unplugcheck.invalid/schema/report-0.1.json",
+  "title": "unplugcheck report (schema 0.1)",
+  "description": "A dependency ledger with evidence grades, controllers and jurisdictions, plus the weakest-link summary. report_hash is the SHA-256 of the canonical JSON of body.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "report_hash",
+    "meta",
+    "disclaimer",
+    "body"
+  ],
+  "properties": {
+    "report_hash": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "meta": {
+      "type": "object"
+    },
+    "disclaimer": {
+      "type": "string"
+    },
+    "body": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "tool",
+        "rubric_version",
+        "dataset_version",
+        "summary",
+        "inventory",
+        "ledger",
+        "limitations"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": "0.1"
+        },
+        "tool": {
+          "type": "object",
+          "required": [
+            "name",
+            "version"
+          ]
+        },
+        "rubric_version": {
+          "type": "string"
+        },
+        "dataset_version": {
+          "type": "string"
+        },
+        "summary": {
+          "type": "object",
+          "required": [
+            "level",
+            "level_name",
+            "rubric_version",
+            "caps",
+            "not_assessed",
+            "coverage"
+          ],
+          "properties": {
+            "level": {
+              "oneOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "enum": [
+                    "L0",
+                    "L1",
+                    "L2",
+                    "L3",
+                    "L4"
+                  ]
+                }
+              ]
+            },
+            "caps": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "breaker",
+                  "cap",
+                  "rows"
+                ]
+              }
+            },
+            "coverage": {
+              "type": "object",
+              "required": [
+                "rows",
+                "rows_with_known_jurisdiction",
+                "by_evidence_grade",
+                "by_jurisdiction"
+              ]
+            }
+          }
+        },
+        "inventory": {
+          "type": "object"
+        },
+        "ledger": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/row"
+          }
+        },
+        "limitations": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "row": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "area",
+        "component",
+        "target",
+        "description",
+        "status",
+        "requirement",
+        "tags",
+        "evidence_grade",
+        "evidence",
+        "attributes",
+        "controller",
+        "jurisdiction",
+        "breakers"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^(telemetry|cloud_api|update_channel|model|hardware|egress):"
+        },
+        "area": {
+          "enum": [
+            "telemetry",
+            "cloud_api",
+            "update_channel",
+            "model",
+            "hardware",
+            "egress"
+          ]
+        },
+        "component": {
+          "type": "string"
+        },
+        "target": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "enabled",
+            "disabled",
+            "present",
+            "unknown"
+          ]
+        },
+        "requirement": {
+          "enum": [
+            "runtime_required",
+            "runtime_optional",
+            "update_time",
+            "unknown"
+          ]
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        },
+        "evidence_grade": {
+          "enum": [
+            "observed",
+            "configured",
+            "vendor_documented",
+            "declared",
+            "unknown"
+          ]
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "grade",
+              "source",
+              "detail"
+            ],
+            "properties": {
+              "grade": {
+                "enum": [
+                  "observed",
+                  "configured",
+                  "vendor_documented",
+                  "declared",
+                  "unknown"
+                ]
+              },
+              "source": {
+                "type": "string"
+              },
+              "detail": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "attributes": {
+          "type": "object"
+        },
+        "controller": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "object",
+              "required": [
+                "id",
+                "name",
+                "parents"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "role": {
+                  "type": "string"
+                },
+                "parents": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "id",
+                      "name",
+                      "country"
+                    ]
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "jurisdiction": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "object",
+              "required": [
+                "country",
+                "basis",
+                "also",
+                "dataset_record"
+              ],
+              "properties": {
+                "country": {
+                  "oneOf": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "string",
+                      "pattern": "^([A-Z]{2}|local)$"
+                    }
+                  ]
+                },
+                "basis": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "also": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "dataset_record": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        "breakers": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^UC-B[0-9]{2}$"
+          }
+        }
+      }
+    }
+  }
+}

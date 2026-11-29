@@ -1,0 +1,35 @@
+# Ethics and safe use
+
+unplugcheck is designed to be safe to run and honest about what it says.
+
+## Only systems you own or are authorised to assess
+
+Run it on your own machines, or on systems where you have written permission. The project's
+own published findings come only from hosts the maintainers own.
+
+## Read-only
+
+- It opens files for reading only and never changes configuration, services or models.
+- It does not run the AI tools it inspects. (The v0.2 disconnect drill will run your own
+  smoke test, only when you ask for it explicitly.)
+- The container instructions mount the host read-only (`:ro`).
+
+## Offline, no telemetry
+
+- The scanner makes no network calls; a test enforces this.
+- It sends nothing anywhere. Reports are written only where you ask.
+- Running the container with `--network none` makes this checkable.
+
+## Secrets
+
+Values of variables whose names look secret (keys, tokens, passwords) are never stored; URLs
+are stripped of credentials and query strings before they enter a report. Still review a
+report before sharing it: it contains host paths, model names and endpoints.
+
+## Careful claims
+
+- A level reports which dependencies were found, under the project's own rubric. It is not a
+  certification and never says a stack is sovereign, secure or compliant.
+- "Unknown" is reported as unknown and counts against the level; it is never treated as "off".
+- Jurisdiction data states where an organisation is established according to cited sources.
+  It is not legal advice.

@@ -1,0 +1,77 @@
+# unplugcheck residual-dependency rubric, version 0 (draft for public comment).
+#
+# This rubric is the unplugcheck project's OWN method. It is not the European
+# Commission's SEAL scale, not a standard and not a certification. The idea of a
+# weakest-link level, where one failing criterion caps the overall result, is
+# borrowed with credit from the EU Cloud Sovereignty Framework v1.2.1 (October 2025):
+# https://commission.europa.eu/document/download/09579818-64a6-4dd5-9577-446ab6219113_en
+#
+# A level says which dependencies were FOUND. It never says a deployment is
+# sovereign, secure or compliant. Licence: Apache-2.0, like the code.
+
+rubric: unplugcheck-residual-dependency
+version: "0"
+status: draft
+
+levels:
+  - id: L0
+    name: Externally dependent
+    meaning: AI runtimes were found but the capability still depends on something outside this host (for example, no model weights are stored locally).
+  - id: L1
+    name: Local inference, live external ties
+    meaning: Models run locally, but at least one external AI endpoint or a documented vendor telemetry, phone-home or cloud feature is on or could not be shown to be off.
+  - id: L2
+    name: Local inference, quiet by configuration
+    meaning: No external AI endpoint or vendor outbound feature was found switched on, but models, packages or images still come from outside the operator's network, or a model's licence, origin or digest is not recorded.
+  - id: L3
+    name: Local inference, mirrored and recorded
+    meaning: No breaker was triggered by the evidence collected. Update channels resolve to internal addresses and every model has a recorded licence, origin and computed digest.
+  - id: L4
+    name: Disconnect-tested
+    meaning: L3 plus a passing disconnect drill (the stack's own smoke test succeeds with the network denied). The drill arrives in v0.2, so v0.1 never reports L4.
+
+max_level_without_drill: L3
+
+breakers:
+  - id: UC-B01
+    name: no-local-model
+    cap: L0
+    assessed_from: "0.1"
+    title: No model artefact found on this host
+    trigger: At least one AI runtime was found but no model weights were found in the searched locations.
+  - id: UC-B02
+    name: external-ai-endpoint
+    cap: L1
+    assessed_from: "0.1"
+    title: External AI API endpoint configured
+    trigger: A runtime's configuration names an AI API endpoint that is not a local or private address.
+  - id: UC-B03
+    name: vendor-outbound-on
+    cap: L1
+    assessed_from: "0.1"
+    title: Vendor telemetry, phone-home or cloud feature not switched off
+    trigger: A documented, default-on outbound feature is on, or its state could not be read (unknown never counts as off).
+  - id: UC-B04
+    name: model-record-incomplete
+    cap: L2
+    assessed_from: "0.1"
+    title: Model licence, origin or digest not recorded
+    trigger: A stored model has no detectable licence, no detectable origin, or no computed SHA-256.
+  - id: UC-B05
+    name: external-update-channel
+    cap: L2
+    assessed_from: "0.1"
+    title: Update channel outside the operator's network
+    trigger: A package, container or model channel resolves to a public host rather than an internal mirror.
+  - id: UC-B06
+    name: online-licence-validation
+    cap: L2
+    assessed_from: "0.1 (not yet assessed; hardware collector)"
+    title: Runtime component needs online licence validation
+    trigger: A driver or runtime component stops without a recurring external licence check (for example, a GPU licence server).
+  - id: UC-B07
+    name: runtime-internet-required
+    cap: L1
+    assessed_from: "0.2 (disconnect drill)"
+    title: The stack fails its own smoke test without the Internet
+    trigger: The disconnect drill shows that listing models, one completion or one embedding fails with the network denied.
