@@ -7,7 +7,8 @@ llama.cpp, LM Studio, Open WebUI). It builds a **dependency ledger** of every re
 can find (telemetry and phone-home features, external AI API endpoints, package, container
 and model update channels, and the models themselves), grades the evidence behind each row,
 names the controlling organisation and its jurisdiction from a sourced open dataset, and
-gives a single **weakest-link level** (L0–L3 in v0.1) under the project's own published rubric.
+gives a single **weakest-link level** (L0–L4) under the project's own published rubric. A
+**disconnect drill** runs your stack's own smoke test with the network denied and records what breaks.
 
 > **Status: pre-alpha (0.1.0).** Not yet published to PyPI or a container registry, so install from the repository for now.
 > The rubric is a draft for public comment.
@@ -126,13 +127,30 @@ unplugcheck diff last-week.json today.json
 
 A regression is a lower level, a new breaker, or a feature that was off and is now on (exit status 4).
 
+## Disconnect drill
+
+```sh
+# start the stack in an unprivileged sandbox with only loopback, and probe it
+unplugcheck drill --runtime ollama --start "ollama serve" --model llama3.2:1b --embedding --control --out ./drill
+# or from an image already on this machine (nothing is pulled)
+unplugcheck drill --runtime ollama --backend docker --image ollama/ollama \
+    --docker-arg="-v ollama:/root/.ollama" --out ./drill
+# merge it: assesses UC-B07, and allows L4 when every runtime found passed a drill
+unplugcheck scan --drill ./drill/unplugcheck-drill.json
+```
+
+The drill records which names the stack asked for while offline, which probes failed, and maps
+each failure to ledger rows (evidence grade `observed`) and breaker UC-B07. Nothing on the host is
+changed. See [docs/method.md, section 7](docs/method.md#7-the-disconnect-drill-v02).
+
 ## Honest limits
 
 - **It finds dependencies; it does not prove their absence.** A clean result means the
   checks in this version found nothing, not that nothing exists.
 - **No level says your stack is sovereign, secure or compliant.** The L0–L4 rubric is this
   project's own method, not a standard or a certification.
-- v0.1 cannot run the disconnect drill, so it never reports L4. Licence-daemon detection covers
+- L4 needs a passing disconnect drill for every runtime found. A drill shows one run of one
+  version; it cannot see connections the stack attempts to literal IP addresses. Licence-daemon detection covers
   the NVIDIA License System client only, and it cannot tell a cloud (CLS) from an on-premises (DLS)
   licence server without reading the client token, which it never does; that case counts as external.
 - Hardware inventory is Linux-only (sysfs and procfs).

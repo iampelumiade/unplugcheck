@@ -4,6 +4,28 @@ All notable changes are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/). Contributors are credited by name or handle.
 
+## [Unreleased]
+
+### Added
+- Disconnect drill: `unplugcheck drill` starts the stack in a sandbox with no network and runs its
+  own smoke test (list models, one completion, optionally one embedding, and an operator `--smoke`
+  command) for Ollama, llama.cpp, vLLM, LM Studio, Open WebUI and OpenAI-compatible servers.
+  - Backends: unprivileged Linux namespaces (`unshare`, default) and Docker (`--network none`
+    probe container with the stack joined to it; nothing is pulled). Nothing on the host is changed.
+  - A logging resolver inside the sandbox records every name the stack asks for while offline.
+  - Optional control run with the network allowed (`--control`) to show whether a failure is
+    caused by the network.
+  - Drill reports (`unplugcheck-drill.json`, `drill.schema.json` 0.1) carry their own report hash,
+    the runtime version or image id, and a `lab`, `smoke-test` or `other` context.
+- `unplugcheck scan --drill FILE`: failures become `observed` egress rows that trigger UC-B07;
+  names asked for that contradict a configured "off" switch flip that row on. L4 is now reachable
+  when every runtime found passed a drill.
+- Markdown and HTML reports have a "Disconnect drill" section.
+
+### Changed
+- Report schema 0.3: `summary.drill` added; UC-B07 is assessed when a drill report is given.
+- Rubric v0 (still a draft): L4 and UC-B07 wording updated for the drill; `max_level_with_drill`.
+
 ## [0.1.0] – 2026-11-30
 
 First public pre-alpha release. The rubric (v0) is a draft for public comment.

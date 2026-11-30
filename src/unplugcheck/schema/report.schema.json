@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://unplugcheck.invalid/schema/report-0.2.json",
-  "title": "unplugcheck report (schema 0.2)",
+  "$id": "https://unplugcheck.invalid/schema/report-0.3.json",
+  "title": "unplugcheck report (schema 0.3)",
   "description": "A dependency ledger with evidence grades, controllers and jurisdictions, plus the weakest-link summary. report_hash is the SHA-256 of the canonical JSON of body.",
   "type": "object",
   "additionalProperties": false,
@@ -39,7 +39,7 @@
       ],
       "properties": {
         "schema_version": {
-          "const": "0.2"
+          "const": "0.3"
         },
         "tool": {
           "type": "object",
@@ -62,7 +62,8 @@
             "rubric_version",
             "caps",
             "not_assessed",
-            "coverage"
+            "coverage",
+            "drill"
           ],
           "properties": {
             "level": {
@@ -99,6 +100,105 @@
                 "rows_with_known_jurisdiction",
                 "by_evidence_grade",
                 "by_jurisdiction"
+              ]
+            },
+            "drill": {
+              "oneOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "drills",
+                    "uncovered_runtimes",
+                    "l4_possible",
+                    "contexts",
+                    "lab_only"
+                  ],
+                  "properties": {
+                    "drills": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "runtime",
+                          "result",
+                          "context",
+                          "label",
+                          "backend",
+                          "version",
+                          "drill_hash",
+                          "rows"
+                        ],
+                        "properties": {
+                          "runtime": {
+                            "type": "string"
+                          },
+                          "result": {
+                            "enum": [
+                              "passed",
+                              "failed",
+                              "inconclusive"
+                            ]
+                          },
+                          "context": {
+                            "enum": [
+                              "lab",
+                              "smoke-test",
+                              "other"
+                            ]
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "backend": {
+                            "enum": [
+                              "unshare",
+                              "docker"
+                            ]
+                          },
+                          "version": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "drill_hash": {
+                            "type": "string",
+                            "pattern": "^sha256:[0-9a-f]{64}$"
+                          },
+                          "rows": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "uncovered_runtimes": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "l4_possible": {
+                      "type": "boolean"
+                    },
+                    "contexts": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "lab_only": {
+                      "type": "boolean"
+                    }
+                  }
+                }
               ]
             }
           }

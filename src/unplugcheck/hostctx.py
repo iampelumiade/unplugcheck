@@ -41,6 +41,7 @@ class HostContext:
     unreadable: set[str] = field(default_factory=set)
     docker: bool = True
     imports: list[str] = field(default_factory=list)  # "kind:path" or "path" (see unplugcheck.importers)
+    drills: list[str] = field(default_factory=list)  # unplugcheck drill reports (JSON) to merge
     docker_runner: Callable[[list[str]], str] | None = None  # tests inject a fake 'docker' here
 
     def __post_init__(self) -> None:

@@ -28,9 +28,11 @@ levels:
     meaning: No breaker was triggered by the evidence collected. Update channels resolve to internal addresses and every model has a recorded licence, origin and computed digest.
   - id: L4
     name: Disconnect-tested
-    meaning: L3 plus a passing disconnect drill (the stack's own smoke test succeeds with the network denied). The drill arrives in v0.2, so v0.1 never reports L4.
+    meaning: L3 plus a passing disconnect drill (the stack's own smoke test succeeds with the network denied) for every AI runtime the scan found. Needs `unplugcheck scan --drill`; without a drill report the level stops at L3.
 
 max_level_without_drill: L3
+max_level_with_drill: L4
+max_level_with_drill: L4
 
 breakers:
   - id: UC-B01
@@ -72,6 +74,6 @@ breakers:
   - id: UC-B07
     name: runtime-internet-required
     cap: L1
-    assessed_from: "0.2 (disconnect drill)"
+    assessed_from: "0.2 (disconnect drill, scan --drill)"
     title: The stack fails its own smoke test without the Internet
-    trigger: The disconnect drill shows that listing models, one completion or one embedding fails with the network denied.
+    trigger: The disconnect drill shows that starting the stack, listing models, one completion, one embedding or the operator's own smoke command fails with the network denied, and a network cause is shown (a passing control run with the network allowed, names the stack asked for, or network errors in its output).
