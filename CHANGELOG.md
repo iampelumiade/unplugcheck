@@ -4,6 +4,15 @@ All notable changes are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/). Contributors are credited by name or handle.
 
+## [Unreleased]
+
+### Added
+- Release workflow that builds the sdist and wheel and publishes to PyPI with Trusted Publishing
+  (no stored token), on a published GitHub release or by hand.
+
+### Changed
+- README: one-line summary and pipx install instructions (PyPI release coming).
+
 ## [0.1.0] – 2026-11-30
 
 First public pre-alpha release. The rubric (v0) is a draft for public comment.

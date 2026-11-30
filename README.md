@@ -1,6 +1,6 @@
 # unplugcheck
 
-**What does your self-hosted AI still depend on, who controls it, and under which jurisdiction?**
+**unplugcheck lists what your self-hosted AI still depends on (update channels, model hubs, telemetry, GPU licence servers), who controls each one and in which jurisdiction, and how strong the evidence is. Offline, read-only, your own hosts only.**
 
 `unplugcheck` is a read-only, offline auditor for local and private AI stacks (Ollama, vLLM,
 llama.cpp, LM Studio, Open WebUI). It builds a **dependency ledger** of every residual tie it
@@ -14,10 +14,16 @@ gives a single **weakest-link level** (L0–L3 in v0.1) under the project's own 
 
 ## Install and run
 
-Once released, one command:
+With [pipx](https://pipx.pypa.io/) (PyPI release coming soon; until then, install from the repository as shown below):
 
 ```sh
 pipx install unplugcheck && unplugcheck scan
+```
+
+From the repository today:
+
+```sh
+pipx install git+https://github.com/iampelumiade/unplugcheck.git && unplugcheck scan
 ```
 
 or, from a container that cannot reach the network and sees the host read-only:
