@@ -146,7 +146,7 @@ class ModelCollector:
         if not self.ctx.exists(manifests):
             return
         for mf in self.ctx.glob(manifests, "*/*/*/*"):
-            if not mf.is_file():
+            if not self.ctx.is_file(mf):
                 continue
             registry, namespace, model, tag = mf.relative_to(manifests).parts
             self.ledger.add(Row(id=f"update_channel:ollama:{registry}", area="update_channel", component="ollama",
@@ -244,14 +244,14 @@ class ModelCollector:
 
     # ----- loose files (LM Studio folders, --models, llama.cpp -m) -----
     def loose(self, directory: Path, component: str) -> None:
-        if directory.is_file():
+        if self.ctx.is_file(directory):
             self._loose_file(directory, component)
             return
         if not self.ctx.exists(directory):
             return
         base_depth = len(directory.parts)
         groups: dict[Path, list[Path]] = {}
-        for dirpath, dirnames, filenames in os.walk(directory):
+        for dirpath, dirnames, filenames in os.walk(directory, onerror=self.ctx.walk_error):
             d = Path(dirpath)
             if len(d.parts) - base_depth >= MAX_WALK_DEPTH:
                 dirnames[:] = []

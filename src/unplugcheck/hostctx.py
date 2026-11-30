@@ -100,8 +100,25 @@ class HostContext:
     def exists(self, path: Path) -> bool:
         try:
             return path.exists()
+        except PermissionError:
+            self.unreadable.add(self.display(path))
+            return False
         except OSError:
             return False
+
+    def is_file(self, path: Path) -> bool:
+        try:
+            return path.is_file()
+        except PermissionError:
+            self.unreadable.add(self.display(path))
+            return False
+        except OSError:
+            return False
+
+    def walk_error(self, exc: OSError) -> None:
+        """os.walk onerror hook: note unreadable directories instead of failing or hiding them."""
+        if isinstance(exc, PermissionError) and exc.filename:
+            self.unreadable.add(self.display(Path(exc.filename)))
 
     def glob(self, directory: Path, pattern: str) -> list[Path]:
         try:

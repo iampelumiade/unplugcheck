@@ -155,3 +155,30 @@ def test_report_hash_changes_with_evidence(host):
     (host / "etc/apt/sources.list").write_text("deb http://deb.debian.org/debian bookworm main\n")
     b = report.build(scan(host))["report_hash"]
     assert a != b
+
+
+def test_unreadable_directories_are_limitations_not_crashes(host):
+    import os
+
+    import pytest
+
+    if os.geteuid() == 0:
+        pytest.skip("root can read everything")
+    home = host / "home/alice"
+    locked = [home / ".cache/lm-studio", home / ".ollama/models/manifests", home / ".cache/huggingface/hub",
+              host / "etc/apt/sources.list.d"]
+    (home / ".cache/lm-studio/models").mkdir(parents=True)
+    (home / ".lmstudio/models/pub").mkdir(parents=True)
+    (home / ".lmstudio/models/pub/m.gguf").write_bytes(b"GGUF")
+    (home / ".lmstudio/models/pub/m.gguf").chmod(0)
+    (home / ".lmstudio/models/locked").mkdir()
+    locked.append(home / ".lmstudio/models/locked")
+    for d in locked:
+        d.chmod(0)
+    try:
+        body = run(HostContext(root=host))
+    finally:
+        for d in locked:
+            d.chmod(0o755)
+    assert body["summary"]["level"] is not None
+    assert any("not readable" in x for x in body["limitations"])
