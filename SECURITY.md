@@ -2,9 +2,11 @@
 
 ## Reporting a vulnerability
 
-Please report security issues privately using GitHub's
-**"Report a vulnerability"** (private vulnerability reporting) on this repository.
-Do not open a public issue for a vulnerability.
+Please report security issues privately using GitHub's private vulnerability reporting:
+https://github.com/iampelumiade/unplugcheck/security/advisories/new
+(the **"Report a vulnerability"** button on the repository's Security tab).
+Do not open a public issue for a vulnerability. A dedicated security contact email address will be
+added later.
 
 We aim to acknowledge reports within 5 working days and to agree a disclosure date with you.
 Reporters are credited in the release notes unless they prefer otherwise.

@@ -25,6 +25,11 @@ classifiers = [
 # PyYAML is the only runtime dependency: the rubric and dataset are YAML so people can review them.
 dependencies = ["PyYAML>=6.0"]
 
+[project.urls]
+Homepage = "https://github.com/iampelumiade/unplugcheck"
+Issues = "https://github.com/iampelumiade/unplugcheck/issues"
+Changelog = "https://github.com/iampelumiade/unplugcheck/blob/main/CHANGELOG.md"
+
 [project.optional-dependencies]
 dev = ["pytest>=8", "jsonschema>=4.21", "ruff>=0.6"]
 

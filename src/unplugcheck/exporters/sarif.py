@@ -14,7 +14,7 @@ import json
 
 from unplugcheck.rubric import Rubric
 
-INFO_URI = "https://github.com/unplugcheck/unplugcheck"  # placeholder until the public repository exists
+INFO_URI = "https://github.com/iampelumiade/unplugcheck"
 
 
 def _level(cap: str) -> str:

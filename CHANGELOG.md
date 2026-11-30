@@ -4,20 +4,22 @@ All notable changes are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/). Contributors are credited by name or handle.
 
-## [Unreleased] – 0.1.0
+## [0.1.0] – 2026-11-30
 
-### Added (milestone 1)
+First public pre-alpha release. The rubric (v0) is a draft for public comment.
+
+### Added
 - Dependency ledger with evidence grades, controller and jurisdiction per row.
 - Collectors: AI runtimes and their telemetry and cloud switches (Ollama, vLLM, llama.cpp,
   LM Studio, Open WebUI), external AI endpoints, update channels (apt, dnf, pip, Docker and
   containers registries, Ollama registries, Hugging Face), and model inventory (GGUF and
   safetensors headers, licence and origin hints, SHA-256).
 - Rubric v0 (draft) with breakers UC-B01 to UC-B07 and weakest-link levels L0–L4.
-- Seed jurisdiction dataset (41 organisations, CC-BY-4.0, every fact sourced).
+- Seed jurisdiction dataset (CC-BY-4.0, every fact sourced).
 - JSON and Markdown reports with a deterministic report hash; JSON Schema.
 - `unplugcheck scan` and `unplugcheck rubric`.
 
-### Added (milestone 2)
+### Added (later in the 0.1.0 cycle)
 - Hardware collector: GPUs (PCI), NVIDIA, AMD and Intel kernel drivers, video BIOS and GSP firmware,
   CUDA and ROCm versions, the NVIDIA licensing client (`nvidia-gridd`), the last fwupd HSI score
   (database opened read-only) and fwupd/LVFS firmware remotes. Breaker UC-B06 is now assessed.
@@ -42,8 +44,8 @@ All notable changes are recorded here. The format follows
 - Report schema 0.2 adds `containers`, `imports` and an optional `baseline_diff`.
 - Ledger rows merged by id now combine list attributes (for example, all images from one registry).
 
-### Planned before 0.1.0
-- Publish to PyPI and a container registry; first public repository.
+### Not yet done
+- Publishing to PyPI and a container registry (install from the repository for now).
 
 ### Planned for 0.2.0
 - Disconnect drill (assesses UC-B07 and enables L4).

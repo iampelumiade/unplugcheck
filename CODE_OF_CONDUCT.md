@@ -36,7 +36,7 @@ This Code of Conduct applies within all community spaces, and also applies when 
 
 ## Enforcement
 
-Instances of abusive, harassing, or otherwise unacceptable behavior may be reported to the community leaders responsible for enforcement at the maintainer contact address [TO BE CONFIRMED BEFORE THE FIRST PUBLIC RELEASE]. All complaints will be reviewed and investigated promptly and fairly.
+Instances of abusive, harassing, or otherwise unacceptable behavior may be reported to the community leaders responsible for enforcement privately through GitHub private vulnerability reporting (https://github.com/iampelumiade/unplugcheck/security/advisories/new), or by opening an issue that asks for a private contact (without details of the incident). A dedicated contact email address will be added later. All complaints will be reviewed and investigated promptly and fairly.
 
 All community leaders are obligated to respect the privacy and security of the reporter of any incident.
 

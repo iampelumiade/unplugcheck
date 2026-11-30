@@ -9,7 +9,7 @@ and model update channels, and the models themselves), grades the evidence behin
 names the controlling organisation and its jurisdiction from a sourced open dataset, and
 gives a single **weakest-link level** (L0–L3 in v0.1) under the project's own published rubric.
 
-> **Status: pre-alpha (0.1.0.dev0).** Not yet published to PyPI or a container registry.
+> **Status: pre-alpha (0.1.0).** Not yet published to PyPI or a container registry, so install from the repository for now.
 > The rubric is a draft for public comment.
 
 ## Install and run
@@ -33,7 +33,7 @@ environments, Docker's state files and fwupd's database, are then reported as un
 Until the first release, install from a clone:
 
 ```sh
-git clone <this repository> && cd unplugcheck
+git clone https://github.com/iampelumiade/unplugcheck.git && cd unplugcheck
 pipx install .            # or: python3 -m pip install .
 unplugcheck scan
 docker build -t unplugcheck .   # then the docker run line above
@@ -58,7 +58,7 @@ unplugcheck rubric                                # print the rubric in use
 Example summary (from the test fixtures, not a real host):
 
 ```
-unplugcheck 0.1.0.dev0: level L1 (Local inference, live external ties)
+unplugcheck 0.1.0: level L1 (Local inference, live external ties)
   rubric v0 (project's own draft), dataset v0.2, 14 ledger rows, 12 with known jurisdiction
   capped at L1 by UC-B02: cloud_api:vllm:api.openai.com
   capped at L1 by UC-B03: cloud_api:ollama:ollama.com
