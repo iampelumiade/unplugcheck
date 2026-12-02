@@ -19,6 +19,7 @@ from unplugcheck.netutil import host_of, is_local_host, safe_url
 SRC_VSCODE_DISCOVERY = "https://code.visualstudio.com/docs/agents/reference/mcp-configuration"
 SRC_VSCODE = "https://code.visualstudio.com/docs/agent-customization/mcp-servers"
 SRC_CLAUDE_CODE = "https://code.claude.com/docs/en/mcp"
+SRC_CLAUDE_DESKTOP = "https://modelcontextprotocol.io/docs/2026-07-28/develop/connect-local-servers"
 SRC_GEMINI = "https://raw.githubusercontent.com/google-gemini/gemini-cli/main/docs/tools/mcp-server.md"
 SRC_ZED = "https://zed.dev/docs/ai/mcp"
 SRC_CODEX = "https://learn.chatgpt.com/docs/extend/mcp?surface=cli"
@@ -29,14 +30,20 @@ SRC_UV = "https://docs.astral.sh/uv/guides/tools/"
 HOME_FILES = [
     ("claude-desktop", ".config/Claude/claude_desktop_config.json", "mcpServers", SRC_VSCODE_DISCOVERY),
     ("claude-desktop", "Library/Application Support/Claude/claude_desktop_config.json", "mcpServers", SRC_VSCODE_DISCOVERY),
+    # Windows: %APPDATA%\Claude\claude_desktop_config.json
+    ("claude-desktop", "AppData/Roaming/Claude/claude_desktop_config.json", "mcpServers", SRC_CLAUDE_DESKTOP),
     ("cursor", ".cursor/mcp.json", "mcpServers", SRC_VSCODE_DISCOVERY),
     ("windsurf", ".codeium/windsurf/mcp_config.json", "mcpServers", SRC_VSCODE_DISCOVERY),
     ("copilot-cli", ".copilot/mcp-config.json", "mcpServers", SRC_VSCODE_DISCOVERY),
     ("claude-code", ".claude.json", "mcpServers", SRC_CLAUDE_CODE),
     ("gemini-cli", ".gemini/settings.json", "mcpServers", SRC_GEMINI),
     ("zed", ".config/zed/settings.json", "context_servers", SRC_ZED),
+    # Windows: %APPDATA%\Zed\settings.json
+    ("zed", "AppData/Roaming/Zed/settings.json", "context_servers", SRC_ZED),
     ("vscode", ".config/Code/User/mcp.json", "servers", SRC_VSCODE),
     ("vscode", "Library/Application Support/Code/User/mcp.json", "servers", SRC_VSCODE),
+    # Windows: %APPDATA%\Code\User\mcp.json
+    ("vscode", "AppData/Roaming/Code/User/mcp.json", "servers", SRC_VSCODE),
     ("codex", ".codex/config.toml", "mcp_servers", SRC_CODEX),
 ]
 

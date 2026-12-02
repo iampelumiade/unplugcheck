@@ -182,6 +182,24 @@ def mcp_home(home: Path) -> Path:
     return home
 
 
+def windows_mcp_home(home: Path) -> Path:
+    """A mounted Windows profile: %APPDATA% lives inside the user's home directory."""
+    write(home / "AppData/Roaming/Claude/claude_desktop_config.json", json.dumps({"mcpServers": {
+        "claude-fs": {"command": "npx", "args": ["-y", "@modelcontextprotocol/server-filesystem", "C:/Users/alice"]},
+        "claude-remote": {"url": "https://mcp.example-docs.com/sse?token=abc123"},
+    }}))
+    write(home / "AppData/Roaming/Code/User/mcp.json", json.dumps({"servers": {
+        "vscode-fs": {"command": "uvx", "args": ["mcp-server-fetch"]},
+        "vscode-remote": {"url": "https://api.githubcopilot.com/mcp/"},
+    }}))
+    write(home / "AppData/Roaming/Zed/settings.json", json.dumps({"context_servers": {
+        "zed-fs": {"command": "uvx", "args": ["mcp-server-fetch"]},
+        "zed-remote": {"url": "https://mcp.example-docs.com/sse?token=abc123"},
+    }}))
+    write(home / ".npmrc", "registry=https://npm.internal.lan/\n")
+    return home
+
+
 def docker_state(root: Path) -> None:
     write(root / "var/lib/docker/containers/aaa111/config.v2.json", json.dumps({
         "Name": "/ollama", "Image": "sha256:" + "a" * 64, "State": {"Running": True},
