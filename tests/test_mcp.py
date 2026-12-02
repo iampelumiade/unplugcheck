@@ -2,7 +2,7 @@ import json
 import sys
 
 import pytest
-from conftest import mcp_home
+from conftest import mcp_home, windows_mcp_home
 
 from unplugcheck import jsonc
 from unplugcheck.hostctx import HostContext
@@ -45,6 +45,24 @@ def test_codex_toml(tmp_path):
     root = tmp_path / "h"
     mcp_home(root / "home/alice")
     assert "cloud_api:mcp:codex:mcp.example-docs.com" in rows(run(HostContext(root=root)))
+
+
+def test_windows_home_mcp_configs(tmp_path):
+    """A mounted Windows profile is scanned through the same read-only collector."""
+    root = tmp_path / "h"
+    home = windows_mcp_home(root / "home/alice")
+    r = rows(run(HostContext(root=root, homes=[home])))
+    # Claude Desktop: %APPDATA%\Claude\claude_desktop_config.json
+    remote = r["cloud_api:mcp:claude-desktop:mcp.example-docs.com"]
+    assert "UC-B02" in remote["breakers"] and "mcp-remote" in remote["tags"]
+    assert r["update_channel:mcp:claude-desktop:npm.internal.lan"]["attributes"]["packages"] == \
+        ["@modelcontextprotocol/server-filesystem"]
+    # VS Code: %APPDATA%\Code\User\mcp.json
+    assert "cloud_api:mcp:vscode:api.githubcopilot.com" in r
+    assert r["update_channel:mcp:vscode:pypi.org"]["attributes"]["packages"] == ["mcp-server-fetch"]
+    # Zed: %APPDATA%\Zed\settings.json
+    assert "cloud_api:mcp:zed:mcp.example-docs.com" in r
+    assert r["update_channel:mcp:zed:pypi.org"]["attributes"]["packages"] == ["mcp-server-fetch"]
 
 
 def test_mcp_does_not_make_level_applicable_alone(tmp_path):
