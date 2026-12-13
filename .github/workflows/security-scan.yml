@@ -83,12 +83,13 @@ jobs:
                   continue
               name = raw.split(">")[0].split("<")[0].split("=")[0].split("[")[0].split(";")[0].strip()
               lines.append(f"{name}=={md.version(name)}")
-          open("/tmp/unplugcheck-runtime.txt", "w").write("\n".join(lines) + "\n")
+          open("/tmp/requirements.txt", "w").write("\n".join(lines) + "\n")
           print("auditing", lines)
           PY
-          pip-audit -r /tmp/unplugcheck-runtime.txt --progress-spinner off
+          pip-audit -r /tmp/requirements.txt --progress-spinner off
+          # The filename must be requirements.txt. osv-scanner picks a parser from the name.
           osv-scanner scan source --offline --download-offline-databases --data-source native \
-            -L /tmp/unplugcheck-runtime.txt -r . --allow-no-lockfiles
+            -L /tmp/requirements.txt -r . --allow-no-lockfiles
 
       - name: gitleaks (working tree and full git history)
         run: |
