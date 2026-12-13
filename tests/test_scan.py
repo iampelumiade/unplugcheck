@@ -157,6 +157,47 @@ def test_report_hash_changes_with_evidence(host):
     assert a != b
 
 
+def test_apt_credentials_stay_out_of_the_report(tmp_path):
+    root = tmp_path / "h"
+    (root / "etc/apt/sources.list.d").mkdir(parents=True)
+    (root / "etc/apt/sources.list").write_text("deb https://user:pw@archive.example.com/ubuntu noble main\n")
+    (root / "etc/apt/sources.list.d/private.sources").write_text(
+        "Types: deb\nURIs: https://user:pw@packages.example.com/deb\nSuites: stable\n")
+    body = scan(root, include_proc=False, docker=False, hash_models=False)
+    dumped = json.dumps(body)
+    assert "user:pw" not in dumped
+    rows = rows_by_id(body)
+    one_line = rows["update_channel:apt:archive.example.com"]["evidence"][0]["detail"]
+    deb822 = rows["update_channel:apt:packages.example.com"]["evidence"][0]["detail"]
+    assert one_line == "https://archive.example.com/ubuntu"
+    assert deb822 == "https://packages.example.com/deb"
+
+
+def test_fifo_in_a_model_cache_does_not_stall(tmp_path):
+    import os
+    import signal
+
+    root = tmp_path / "h"
+    snap = root / "home/alice/.cache/huggingface/hub/models--evil--demo/snapshots/abc"
+    snap.mkdir(parents=True)
+    os.mkfifo(snap / "model.gguf")
+    (root / "etc/apt").mkdir(parents=True)
+    os.mkfifo(root / "etc/apt/sources.list")
+
+    def stalled(signum, frame):
+        raise TimeoutError("scan stalled on a non-regular file")
+
+    signal.signal(signal.SIGALRM, stalled)
+    signal.alarm(5)
+    try:
+        body = scan(root, include_proc=False, docker=False)
+    finally:
+        signal.alarm(0)
+    model = rows_by_id(body)["model:huggingface-cache:evil/demo"]
+    assert model["attributes"]["files"][0]["sha256_source"] == "unreadable"
+    assert any("not readable" in item for item in body["limitations"])
+
+
 def test_unreadable_directories_are_limitations_not_crashes(host):
     import os
 

@@ -24,6 +24,8 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from unplugcheck.readfiles import open_regular
+
 KINDS = ("dave", "sarif", "iscooked", "egress", "cyclonedx")
 MAX_FINDINGS = 1000
 MAX_BYTES = 64 * 1024 * 1024
@@ -67,7 +69,7 @@ class ImportResult:
 def file_digest(paths: list[Path]) -> str:
     h = hashlib.sha256()
     for p in paths:
-        with open(p, "rb") as fh:
+        with open_regular(p) as fh:
             for chunk in iter(lambda: fh.read(1 << 20), b""):
                 h.update(chunk)
     return "sha256:" + h.hexdigest()
@@ -77,7 +79,7 @@ def detect(path: Path) -> str:
     """Guess the kind of a file from its content."""
     if path.is_dir() or path.suffix == ".jsonl":
         return "egress"
-    with open(path, "rb") as fh:
+    with open_regular(path) as fh:
         head = fh.read(MAX_BYTES)
     text = head.decode("utf-8", "replace").lstrip()
     if text.startswith("{") and "\n{" in text and '"proto"' in text.splitlines()[0]:

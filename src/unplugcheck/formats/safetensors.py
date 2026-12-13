@@ -5,6 +5,8 @@ from __future__ import annotations
 import json
 import struct
 
+from unplugcheck.readfiles import open_regular
+
 MAX_HEADER = 100 * 1024 * 1024
 
 
@@ -14,7 +16,7 @@ class SafetensorsError(ValueError):
 
 def read_metadata(path) -> dict:
     """Return the ``__metadata__`` mapping and the tensor count of a safetensors file."""
-    with open(path, "rb") as fh:
+    with open_regular(path) as fh:
         raw = fh.read(8)
         if len(raw) != 8:
             raise SafetensorsError("file too short")
