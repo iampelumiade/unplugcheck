@@ -1,0 +1,58 @@
+rules:
+  - id: unplugcheck-no-shell
+    languages: [python]
+    severity: ERROR
+    message: Run commands with an argument list. A shell string is command injection.
+    metadata:
+      category: security
+    paths:
+      include:
+        - src
+        - tools
+    pattern-either:
+      - pattern: subprocess.run(..., shell=True, ...)
+      - pattern: subprocess.call(..., shell=True, ...)
+      - pattern: subprocess.Popen(..., shell=True, ...)
+      - pattern: subprocess.check_output(..., shell=True, ...)
+      - pattern: subprocess.check_call(..., shell=True, ...)
+      - pattern: os.system(...)
+      - pattern: os.popen(...)
+
+  - id: unplugcheck-no-unsafe-load
+    languages: [python]
+    severity: ERROR
+    message: Do not unpickle, eval, or YAML-load untrusted data with the full loader.
+    metadata:
+      category: security
+    paths:
+      include:
+        - src
+        - tools
+    pattern-either:
+      - pattern: pickle.loads(...)
+      - pattern: pickle.load(...)
+      - pattern: marshal.loads(...)
+      - pattern: yaml.load(...)
+      - pattern: yaml.unsafe_load(...)
+      - pattern: eval(...)
+      - pattern: exec(...)
+
+  - id: unplugcheck-scanner-stays-offline
+    languages: [python]
+    severity: ERROR
+    message: The scanner must not import a network client. Maintainer scripts belong under tools/.
+    metadata:
+      category: security
+    paths:
+      include:
+        - src/unplugcheck
+    pattern-either:
+      - pattern: import socket
+      - pattern: import requests
+      - pattern: import httpx
+      - pattern: import aiohttp
+      - pattern: import urllib.request
+      - pattern: import http.client
+      - pattern: from socket import $X
+      - pattern: from urllib.request import $X
+      - pattern: from http.client import $X

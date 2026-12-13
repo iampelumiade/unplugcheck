@@ -1,0 +1,119 @@
+name: Security scan
+
+# In-house scanners only. Nothing here uploads the tree to a hosted SAST service.
+# Semgrep uses the rules in .semgrep/ and is run with metrics off.
+# pip-audit sends package names and versions to the PyPI advisory API, not source.
+# osv-scanner and trivy download their vulnerability databases, then scan offline.
+# gitleaks stays on this runner and redacts any match before printing it.
+# There is no JavaScript package today; npm audit runs only when one appears.
+
+on:
+  pull_request:
+  schedule:
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-scan-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: "3.12"
+
+      - name: Install pinned scanner binaries
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/bin" "$RUNNER_TEMP/dl"
+          cd "$RUNNER_TEMP/dl"
+          curl -fsSL -o gitleaks.tar.gz https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
+          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  gitleaks.tar.gz" | sha256sum -c -
+          tar -xzf gitleaks.tar.gz -C "$RUNNER_TEMP/bin" gitleaks
+          curl -fsSL -o trivy.tar.gz https://github.com/aquasecurity/trivy/releases/download/v0.77.0/trivy_0.77.0_Linux-64bit.tar.gz
+          echo "c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6  trivy.tar.gz" | sha256sum -c -
+          tar -xzf trivy.tar.gz -C "$RUNNER_TEMP/bin" trivy
+          curl -fsSL -o "$RUNNER_TEMP/bin/osv-scanner" https://github.com/google/osv-scanner/releases/download/v2.7.1/osv-scanner_linux_amd64
+          echo "fb7dab19a8bd9bbe5c3189f09d4b7ee1820c9553a23bac202648a56efd2f6ee8  $RUNNER_TEMP/bin/osv-scanner" | sha256sum -c -
+          chmod 0755 "$RUNNER_TEMP/bin/osv-scanner"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+
+      - name: Semgrep (local rules, metrics off)
+        env:
+          SEMGREP_SEND_METRICS: "off"
+        run: |
+          python -m pip install --disable-pip-version-check semgrep==1.189.0
+          semgrep scan --metrics=off --disable-version-check --config .semgrep --error --severity ERROR
+
+      - name: Bandit
+        run: |
+          python -m pip install --disable-pip-version-check bandit==1.9.4
+          bandit -r src tools -f json -o "$RUNNER_TEMP/bandit.json" || true
+          python - << 'PY'
+          import json, os, sys
+          data = json.load(open(os.path.join(os.environ["RUNNER_TEMP"], "bandit.json")))
+          highs = [r for r in data.get("results", []) if r.get("issue_severity") == "HIGH"]
+          print(f"bandit results {len(data.get('results', []))} high {len(highs)}")
+          for r in data.get("results", []):
+              print(f"{r['issue_severity']} {r['test_id']} {r['filename']}:{r['line_number']}")
+          sys.exit(1 if highs else 0)
+          PY
+
+      - name: pip-audit and osv-scanner
+        run: |
+          python -m pip install --disable-pip-version-check pip-audit==2.10.1
+          python -m pip install --disable-pip-version-check .
+          python - << 'PY'
+          import importlib.metadata as md
+          lines = []
+          for raw in md.distribution("unplugcheck").requires or []:
+              if "extra" in raw:
+                  continue
+              name = raw.split(">")[0].split("<")[0].split("=")[0].split("[")[0].split(";")[0].strip()
+              lines.append(f"{name}=={md.version(name)}")
+          open("/tmp/unplugcheck-runtime.txt", "w").write("\n".join(lines) + "\n")
+          print("auditing", lines)
+          PY
+          pip-audit -r /tmp/unplugcheck-runtime.txt --progress-spinner off
+          osv-scanner scan source --offline --download-offline-databases --data-source native \
+            -L /tmp/unplugcheck-runtime.txt -r . --allow-no-lockfiles
+
+      - name: gitleaks (working tree and full git history)
+        run: |
+          gitleaks detect --source . --redact --no-banner --no-git
+          gitleaks detect --source . --redact --no-banner --log-opts="--all"
+
+      - name: Trivy filesystem and config (local database)
+        run: |
+          trivy filesystem --download-db-only
+          trivy filesystem --skip-db-update --offline-scan --scanners vuln,misconfig,secret \
+            --severity HIGH,CRITICAL --exit-code 1 --format json --output "$RUNNER_TEMP/trivy-fs.json" .
+          trivy config --severity HIGH,CRITICAL --exit-code 1 --format json --output "$RUNNER_TEMP/trivy-config.json" .
+          python - << 'PY'
+          import json, os
+          for name in ("trivy-fs.json", "trivy-config.json"):
+              data = json.load(open(os.path.join(os.environ["RUNNER_TEMP"], name)))
+              for group in data.get("Results") or []:
+                  target = group.get("Target")
+                  for key in ("Vulnerabilities", "Misconfigurations", "Secrets"):
+                      items = group.get(key) or []
+                      if items:
+                          print(f"{name} {target} {key} {len(items)}")
+          print("trivy high and critical gate passed")
+          PY
+
+      - name: npm audit
+        if: ${{ hashFiles('package.json') != '' }}
+        run: npm audit --audit-level=high

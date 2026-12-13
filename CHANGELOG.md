@@ -9,6 +9,18 @@ All notable changes are recorded here. The format follows
 ### Added
 - Release workflow that builds the sdist and wheel and publishes to PyPI with Trusted Publishing
   (no stored token), on a published GitHub release or by hand.
+- In-house security scan workflow (`.github/workflows/security-scan.yml`) and the record of the
+  13 December 2026 scan (`docs/security/in-house-scan-2026-12-13.md`).
+
+### Fixed
+- Apt source URIs copied into evidence no longer keep embedded credentials, queries or fragments.
+- File reads used by the scan skip fifos, sockets and device nodes, so a non-regular file in a
+  model cache or config path cannot stall the process. Imported JSON is read only up to the
+  existing 64 MB importer cap.
+
+### Changed
+- GitHub Actions in the CI, release and security-scan workflows are pinned to commit SHAs.
+  Checkout no longer leaves a job token in `.git`.
 
 ### Changed
 - README: one-line summary and pipx install instructions (PyPI release coming).
