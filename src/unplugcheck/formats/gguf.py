@@ -10,6 +10,8 @@ from __future__ import annotations
 import struct
 from typing import BinaryIO
 
+from unplugcheck.readfiles import open_regular
+
 MAGIC = b"GGUF"
 
 # value type ids from the GGUF specification
@@ -30,7 +32,7 @@ class GGUFError(ValueError):
 
 def is_gguf(path) -> bool:
     try:
-        with open(path, "rb") as fh:
+        with open_regular(path) as fh:
             return fh.read(4) == MAGIC
     except OSError:
         return False
@@ -78,7 +80,7 @@ def _skip_value(fh: BinaryIO, vtype: int) -> None:
 
 def read_metadata(path) -> dict:
     """Return {"version": int, "general": {key: scalar}} for a GGUF file."""
-    with open(path, "rb") as fh:
+    with open_regular(path) as fh:
         if fh.read(4) != MAGIC:
             raise GGUFError("not a GGUF file")
         version = _read(fh, "<I")

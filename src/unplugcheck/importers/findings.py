@@ -10,14 +10,16 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from unplugcheck.importers import MAX_FINDINGS, ImportError_, ImportResult, file_digest, scrub
+from unplugcheck.importers import MAX_BYTES, MAX_FINDINGS, ImportError_, ImportResult, file_digest, scrub
+from unplugcheck.readfiles import open_regular
 
 SEVERITIES = ("critical", "high", "medium", "low", "info")
 
 
 def _load(path: Path) -> dict:
     try:
-        doc = json.loads(path.read_text(encoding="utf-8"))
+        with open_regular(path) as fh:
+            doc = json.loads(fh.read(MAX_BYTES).decode("utf-8", errors="replace"))
     except (OSError, json.JSONDecodeError) as exc:
         raise ImportError_(f"{path}: not readable JSON") from exc
     if not isinstance(doc, dict):

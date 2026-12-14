@@ -13,12 +13,14 @@ switched off, the row is set to enabled and tagged ``contradicted-by-egress``.
 
 from __future__ import annotations
 
+import io
 import json
 from pathlib import Path
 
 from unplugcheck.importers import MAX_BYTES, ImportError_, ImportResult, file_digest
 from unplugcheck.ledger import Evidence, Ledger, Row
 from unplugcheck.netutil import is_local_host
+from unplugcheck.readfiles import open_regular
 
 KNOWN = ("ollama", "vllm", "open-webui", "llama", "lm-studio", "litellm", "n8n", "qdrant")
 MAX_ROWS = 2000
@@ -52,7 +54,7 @@ def load(path: Path, ledger: Ledger) -> ImportResult:
     bad = 0
     read = 0
     for f in files:
-        with open(f, encoding="utf-8", errors="replace") as fh:
+        with io.TextIOWrapper(open_regular(f), encoding="utf-8", errors="replace") as fh:
             for line in fh:
                 read += len(line)
                 if read > MAX_BYTES * 4:

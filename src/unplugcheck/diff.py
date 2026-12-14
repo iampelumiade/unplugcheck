@@ -9,6 +9,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from unplugcheck.readfiles import open_regular
+
 WATCHED = ("status", "requirement", "evidence_grade", "breakers")
 
 
@@ -58,7 +60,8 @@ def compare(before: dict, after: dict) -> dict:
 
 
 def load_report(path: Path) -> dict:
-    doc = json.loads(Path(path).read_text(encoding="utf-8"))
+    with open_regular(path) as fh:
+        doc = json.loads(fh.read().decode("utf-8"))
     if not isinstance(doc, dict) or "body" not in doc or "report_hash" not in doc:
         raise ValueError(f"{path}: not an unplugcheck JSON report")
     return doc
