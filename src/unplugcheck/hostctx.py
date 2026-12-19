@@ -12,6 +12,8 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from unplugcheck.readfiles import open_regular
+
 MAX_TEXT_BYTES = 2 * 1024 * 1024
 
 
@@ -89,7 +91,7 @@ class HostContext:
     # ----- reading -----------------------------------------------------
     def read_text(self, path: Path) -> str | None:
         try:
-            with open(path, "rb") as fh:
+            with open_regular(path) as fh:
                 data = fh.read(MAX_TEXT_BYTES)
             return data.decode("utf-8", errors="replace")
         except FileNotFoundError:

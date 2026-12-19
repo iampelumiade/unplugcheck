@@ -21,10 +21,23 @@ All notable changes are recorded here. The format follows
   names asked for that contradict a configured "off" switch flip that row on. L4 is now reachable
   when every runtime found passed a drill.
 - Markdown and HTML reports have a "Disconnect drill" section.
+- Release workflow that builds the sdist and wheel and publishes to PyPI with Trusted Publishing
+  (no stored token), on a published GitHub release or by hand.
+- In-house security scan workflow (`.github/workflows/security-scan.yml`) and the record of the
+  13 December 2026 scan (`docs/security/in-house-scan-2026-12-13.md`).
+
+### Fixed
+- Apt source URIs copied into evidence no longer keep embedded credentials, queries or fragments.
+- File reads used by the scan skip fifos, sockets and device nodes, so a non-regular file in a
+  model cache or config path cannot stall the process. Imported JSON is read only up to the
+  existing 64 MB importer cap.
 
 ### Changed
 - Report schema 0.3: `summary.drill` added; UC-B07 is assessed when a drill report is given.
 - Rubric v0 (still a draft): L4 and UC-B07 wording updated for the drill; `max_level_with_drill`.
+- GitHub Actions in the CI, release and security-scan workflows are pinned to commit SHAs.
+  Checkout no longer leaves a job token in `.git`.
+- README: one-line summary and pipx install instructions (PyPI release coming).
 
 ## [0.1.0] – 2026-11-30
 

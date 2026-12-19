@@ -20,6 +20,7 @@ from unplugcheck.formats import gguf, safetensors
 from unplugcheck.hostctx import HostContext
 from unplugcheck.ledger import Evidence, Ledger, Row
 from unplugcheck.netutil import host_of
+from unplugcheck.readfiles import open_regular
 
 MAX_WALK_DEPTH = 6
 _HEX64 = re.compile(r"^[0-9a-f]{64}$")
@@ -70,7 +71,7 @@ def hf_namespace_from_url(url: str) -> str | None:
 
 def sha256_file(path: Path) -> str:
     h = hashlib.sha256()
-    with open(path, "rb") as fh:
+    with open_regular(path) as fh:
         for chunk in iter(lambda: fh.read(1 << 20), b""):
             h.update(chunk)
     return h.hexdigest()

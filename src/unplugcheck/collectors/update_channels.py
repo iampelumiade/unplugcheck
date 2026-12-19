@@ -13,10 +13,22 @@ import json
 
 from unplugcheck.hostctx import HostContext
 from unplugcheck.ledger import Evidence, Ledger, Row
-from unplugcheck.netutil import host_of, is_local_host
+from unplugcheck.netutil import find_urls, host_of, is_local_host, safe_url
 
 GPU_HINTS = ("nvidia", "radeon", "rocm", "cuda", "intel-gpu", "oneapi")
 SRC_PIP_DEFAULT = "https://pip.pypa.io/en/stable/cli/pip_install/#cmdoption-i"
+
+
+def _detail(detail: str) -> str:
+    """Remove credentials, query strings and fragments from URLs in an evidence line.
+
+    Apt one-line and deb822 sources store the URI itself as the evidence detail.
+    ``host_of`` already keeps only the host on the row target. The detail must
+    not keep a password or a token that was embedded in that URI.
+    """
+    for url in find_urls(detail):
+        detail = detail.replace(url, safe_url(url))
+    return detail
 
 
 def _row(ledger: Ledger, component: str, url_or_host: str, source: str, detail: str, tags=(), grade="configured"):
@@ -28,7 +40,7 @@ def _row(ledger: Ledger, component: str, url_or_host: str, source: str, detail: 
         t.append("gpu-driver")
     ledger.add(Row(id=f"update_channel:{component}:{host}", area="update_channel", component=component, target=host,
                    description=f"{component} package or image source", status="present", requirement="update_time",
-                   tags=t, evidence=[Evidence(grade, source, detail)]))
+                   tags=t, evidence=[Evidence(grade, source, _detail(detail))]))
 
 
 def _apt(ctx: HostContext, ledger: Ledger) -> None:
