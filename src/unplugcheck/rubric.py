@@ -39,7 +39,8 @@ def _lv(level_id: str) -> int:
     return int(level_id[1:])
 
 
-def evaluate(ledger: Ledger, rubric: Rubric, runtimes_found: bool, models_found: int) -> dict:
+def evaluate(ledger: Ledger, rubric: Rubric, runtimes_found: bool, models_found: int,
+             drills: list[dict] | None = None, runtime_names: set[str] | None = None) -> dict:
     """Mark rows with the breakers they trigger and compute the weakest-link level."""
     triggered: dict[str, list[str]] = {}
 
@@ -67,18 +68,25 @@ def evaluate(ledger: Ledger, rubric: Rubric, runtimes_found: bool, models_found:
                 and row.status != "disabled":
             row.breakers.append("UC-B06")
             hit("UC-B06", row.id)
+        if "drill-required" in tags:
+            row.breakers.append("UC-B07")
+            hit("UC-B07", row.id)
 
     if runtimes_found and models_found == 0:
         hit("UC-B01", "(no model rows)")
 
     assessed = runtimes_found or models_found > 0
     breakers = rubric.breakers
-    not_assessed = sorted(b for b in breakers if b not in ASSESSED_NOW)
+    assessed_now = ASSESSED_NOW | ({"UC-B07"} if drills is not None else set())
+    not_assessed = sorted(b for b in breakers if b not in assessed_now)
+    drill_summary = _drill_summary(drills, runtime_names or set())
     if not assessed:
         level = None
         caps = []
     else:
         level_n = _lv(rubric.doc.get("max_level_without_drill", "L3"))
+        if drill_summary and drill_summary["l4_possible"]:
+            level_n = _lv(rubric.doc.get("max_level_with_drill", "L4"))
         caps = []
         for bid in sorted(triggered):
             cap = _lv(breakers[bid]["cap"])
@@ -102,7 +110,10 @@ def evaluate(ledger: Ledger, rubric: Rubric, runtimes_found: bool, models_found:
         "level_name": rubric.levels[level]["name"] if level else "not applicable: no AI runtime or model found",
         "rubric_version": rubric.version,
         "caps": caps,
-        "not_assessed": [{"breaker": b, "reason": f"assessed from {breakers[b]['assessed_from']}"} for b in not_assessed],
+        "not_assessed": [{"breaker": b, "reason": ("no drill report given (scan --drill)" if b == "UC-B07"
+                                                   else f"assessed from {breakers[b]['assessed_from']}")}
+                         for b in not_assessed],
+        "drill": drill_summary,
         "coverage": {
             "rows": len(rows),
             "rows_with_known_jurisdiction": known,
@@ -110,3 +121,18 @@ def evaluate(ledger: Ledger, rubric: Rubric, runtimes_found: bool, models_found:
             "by_jurisdiction": dict(sorted(countries.items())),
         },
     }
+
+
+def _drill_summary(drills: list[dict] | None, runtime_names: set[str]) -> dict | None:
+    """Which runtimes the merged drills cover, and whether L4 is within reach."""
+    if drills is None:
+        return None
+    covered = {d["runtime"] for d in drills}
+    uncovered = sorted(runtime_names - covered)
+    passed = bool(drills) and all(d["result"] == "passed" for d in drills)
+    lab_only = all(d["context"] == "lab" for d in drills)
+    return {"drills": sorted(drills, key=lambda d: (d["runtime"], d["drill_hash"])),
+            "uncovered_runtimes": uncovered,
+            "l4_possible": passed and not uncovered and bool(runtime_names),
+            "contexts": sorted({d["context"] for d in drills}),
+            "lab_only": lab_only}

@@ -2,15 +2,18 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 from unplugcheck import __version__, importers
 from unplugcheck.collectors import hardware, mcp, models, runtimes, update_channels
+from unplugcheck.drill import result as drill_result
 from unplugcheck.hostctx import HostContext
 from unplugcheck.importers import cyclonedx, egress, findings
 from unplugcheck.jurisdiction import Dataset
 from unplugcheck.ledger import Ledger
 from unplugcheck.rubric import Rubric, evaluate
 
-SCHEMA_VERSION = "0.2"
+SCHEMA_VERSION = "0.3"
 
 
 def resolve(ledger: Ledger, data: Dataset) -> None:
@@ -64,9 +67,18 @@ def run(ctx: HostContext, rubric: Rubric | None = None, data: Dataset | None = N
     mcp.collect(ctx, ledger)
     for spec in ctx.imports:
         apply_import(ledger, spec)
+    drills = []
+    for path in ctx.drills:
+        try:
+            rep = drill_result.load(Path(path))
+        except drill_result.DrillError as exc:
+            ledger.limit(f"drill report not used: {exc}")
+            continue
+        drills.append(drill_result.apply(ledger, rep))
 
     resolve(ledger, data)
-    summary = evaluate(ledger, rubric, runtimes_found=bool(found), models_found=model_count)
+    summary = evaluate(ledger, rubric, runtimes_found=bool(found), models_found=model_count,
+                       drills=drills if ctx.drills else None, runtime_names=set(found))
 
     if not ctx.include_proc:
         ledger.limit("process inspection was turned off (--no-proc)")

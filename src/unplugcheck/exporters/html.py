@@ -60,6 +60,16 @@ def render(rep: dict) -> str:
     if s["not_assessed"]:
         out.append("<p class=\"muted\">Not assessed in this version: "
                    + ", ".join(f"{_e(n['breaker'])} ({_e(n['reason'])})" for n in s["not_assessed"]) + ".</p>")
+    dr = s.get("drill")
+    if dr is not None:
+        out.append("<h2>Disconnect drill</h2><table><tr><th>Runtime</th><th>Result</th><th>Context</th><th>Label</th>"
+                   "<th>Version</th><th>Drill hash</th></tr>")
+        for d in dr["drills"]:
+            out.append(f"<tr><td>{_e(d['runtime'])}</td><td>{_e(d['result'])}</td><td>{_e(d['context'])}</td>"
+                       f"<td>{_e(d['label'])}</td><td>{_e(d['version'])}</td><td><code>{_e(d['drill_hash'])}</code></td></tr>")
+        out.append("</table>")
+        if dr["uncovered_runtimes"]:
+            out.append(f"<p class=\"muted\">Runtimes found but not drilled: {_e(', '.join(dr['uncovered_runtimes']))}.</p>")
     diff = rep.get("baseline_diff")
     if diff:
         cls = "b" if diff["regression"] else "ok"

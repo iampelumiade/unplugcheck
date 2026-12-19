@@ -60,6 +60,16 @@ def to_markdown(report: dict) -> str:
         out.append("")
     if s["not_assessed"]:
         out += ["Not assessed in this version: " + ", ".join(f"{n['breaker']} ({n['reason']})" for n in s["not_assessed"]) + ".", ""]
+    dr = s.get("drill")
+    if dr is not None:
+        out += ["## Disconnect drill", "", "| Runtime | Result | Context | Label | Version | Drill hash |", "|---|---|---|---|---|---|"]
+        out += [f"| {_cell(d['runtime'])} | {d['result']} | {d['context']} | {_cell(d['label'])} | {_cell(d['version'])} | "
+                f"`{d['drill_hash']}` |" for d in dr["drills"]]
+        out.append("")
+        if dr["uncovered_runtimes"]:
+            out += ["Runtimes found but not drilled: " + ", ".join(dr["uncovered_runtimes"]) + ".", ""]
+        if any(d["context"] == "smoke-test" for d in dr["drills"]):
+            out += ["**Includes a SMOKE TEST drill, not a lab finding.**", ""]
     cov = s["coverage"]
     out += ["## Coverage", "",
             f"{cov['rows']} ledger rows; {cov['rows_with_known_jurisdiction']} with a known jurisdiction.",

@@ -1,0 +1,378 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://unplugcheck.invalid/schema/drill-0.1.json",
+  "title": "unplugcheck disconnect drill report (drill schema 0.1)",
+  "description": "What the stack's own smoke test did with the network denied. report_hash is the SHA-256 of the canonical JSON of body; meta (timings, host name) is outside the hash.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "report_hash",
+    "meta",
+    "disclaimer",
+    "body"
+  ],
+  "properties": {
+    "report_hash": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "meta": {
+      "type": "object"
+    },
+    "disclaimer": {
+      "type": "string"
+    },
+    "body": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "kind",
+        "tool",
+        "context",
+        "label",
+        "runtime",
+        "backend",
+        "stack",
+        "runs",
+        "verdict",
+        "breakers",
+        "limitations"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": "0.1"
+        },
+        "kind": {
+          "const": "unplugcheck-drill"
+        },
+        "tool": {
+          "type": "object",
+          "required": [
+            "name",
+            "version"
+          ]
+        },
+        "context": {
+          "enum": [
+            "lab",
+            "smoke-test",
+            "other"
+          ]
+        },
+        "label": {
+          "type": "string"
+        },
+        "runtime": {
+          "enum": [
+            "ollama",
+            "llama.cpp",
+            "vllm",
+            "open-webui",
+            "lm-studio",
+            "openai",
+            "custom"
+          ]
+        },
+        "backend": {
+          "enum": [
+            "unshare",
+            "docker"
+          ]
+        },
+        "stack": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "start",
+            "image",
+            "image_id",
+            "executable_sha256",
+            "env_names",
+            "version",
+            "base_url"
+          ],
+          "properties": {
+            "start": {
+              "oneOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              ]
+            },
+            "image": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "image_id": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "executable_sha256": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "env_names": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "version": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "base_url": {
+              "type": "string"
+            }
+          }
+        },
+        "runs": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 2,
+          "items": {
+            "$ref": "#/$defs/run"
+          }
+        },
+        "verdict": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "result",
+            "reason",
+            "findings",
+            "attempted_hosts"
+          ],
+          "properties": {
+            "result": {
+              "enum": [
+                "passed",
+                "failed",
+                "inconclusive"
+              ]
+            },
+            "reason": {
+              "type": "string"
+            },
+            "findings": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "probe",
+                  "attributed_to_network",
+                  "hosts",
+                  "why"
+                ],
+                "properties": {
+                  "probe": {
+                    "type": "string"
+                  },
+                  "attributed_to_network": {
+                    "type": "boolean"
+                  },
+                  "hosts": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "why": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "attempted_hosts": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "breakers": {
+          "type": "array",
+          "items": {
+            "const": "UC-B07"
+          }
+        },
+        "limitations": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "run": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "network",
+        "isolation",
+        "probes",
+        "dns_queries",
+        "log_signs",
+        "log_hosts",
+        "notes",
+        "aborted"
+      ],
+      "properties": {
+        "network": {
+          "enum": [
+            "denied",
+            "allowed"
+          ]
+        },
+        "isolation": {
+          "type": "object",
+          "properties": {
+            "interfaces": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "route_out": {
+              "type": "boolean"
+            },
+            "dns_logged": {
+              "type": "boolean"
+            }
+          }
+        },
+        "probes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/probe"
+          }
+        },
+        "dns_queries": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "type",
+              "phase"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string"
+              },
+              "phase": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "log_signs": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 240
+          }
+        },
+        "log_hosts": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "notes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "aborted": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "probe": {
+      "type": "object",
+      "required": [
+        "id",
+        "status",
+        "detail",
+        "http_status"
+      ],
+      "properties": {
+        "id": {
+          "enum": [
+            "start",
+            "list_models",
+            "completion",
+            "embedding",
+            "smoke"
+          ]
+        },
+        "status": {
+          "enum": [
+            "pass",
+            "fail",
+            "skipped"
+          ]
+        },
+        "detail": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "http_status": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "model": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "model_count": {
+          "type": "integer"
+        },
+        "log_signs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "log_hosts": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

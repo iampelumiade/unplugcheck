@@ -7,6 +7,20 @@ All notable changes are recorded here. The format follows
 ## [Unreleased]
 
 ### Added
+- Disconnect drill: `unplugcheck drill` starts the stack in a sandbox with no network and runs its
+  own smoke test (list models, one completion, optionally one embedding, and an operator `--smoke`
+  command) for Ollama, llama.cpp, vLLM, LM Studio, Open WebUI and OpenAI-compatible servers.
+  - Backends: unprivileged Linux namespaces (`unshare`, default) and Docker (`--network none`
+    probe container with the stack joined to it; nothing is pulled). Nothing on the host is changed.
+  - A logging resolver inside the sandbox records every name the stack asks for while offline.
+  - Optional control run with the network allowed (`--control`) to show whether a failure is
+    caused by the network.
+  - Drill reports (`unplugcheck-drill.json`, `drill.schema.json` 0.1) carry their own report hash,
+    the runtime version or image id, and a `lab`, `smoke-test` or `other` context.
+- `unplugcheck scan --drill FILE`: failures become `observed` egress rows that trigger UC-B07;
+  names asked for that contradict a configured "off" switch flip that row on. L4 is now reachable
+  when every runtime found passed a drill.
+- Markdown and HTML reports have a "Disconnect drill" section.
 - Release workflow that builds the sdist and wheel and publishes to PyPI with Trusted Publishing
   (no stored token), on a published GitHub release or by hand.
 - In-house security scan workflow (`.github/workflows/security-scan.yml`) and the record of the
@@ -19,10 +33,10 @@ All notable changes are recorded here. The format follows
   existing 64 MB importer cap.
 
 ### Changed
+- Report schema 0.3: `summary.drill` added; UC-B07 is assessed when a drill report is given.
+- Rubric v0 (still a draft): L4 and UC-B07 wording updated for the drill; `max_level_with_drill`.
 - GitHub Actions in the CI, release and security-scan workflows are pinned to commit SHAs.
   Checkout no longer leaves a job token in `.git`.
-
-### Changed
 - README: one-line summary and pipx install instructions (PyPI release coming).
 
 ## [0.1.0] – 2026-11-30
