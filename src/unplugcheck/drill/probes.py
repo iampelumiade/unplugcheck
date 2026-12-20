@@ -21,7 +21,7 @@ import json
 import os
 import re
 import signal
-import socket
+import socket  # nosemgrep: unplugcheck-scanner-stays-offline -- loopback checks in the no-network sandbox
 import struct
 import subprocess
 import sys
@@ -29,7 +29,7 @@ import tempfile
 import threading
 import time
 import urllib.error
-import urllib.request
+import urllib.request  # nosemgrep: unplugcheck-scanner-stays-offline -- local API in the no-network sandbox
 
 PROMPT = "Reply with the single word OK."
 NET_ERROR = re.compile(
