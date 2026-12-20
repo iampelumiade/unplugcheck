@@ -16,13 +16,16 @@ own published findings come only from hosts the maintainers own.
   `DOCKER_HOST` or context is never contacted. `--no-docker` turns this off.
 - fwupd's database is opened read-only and immutable, so no lock or journal files are written.
 - It never reads NVIDIA licensing client tokens; it only counts them.
-- It does not run the AI tools it inspects. (The v0.2 disconnect drill will run your own
-  smoke test, only when you ask for it explicitly.)
+- `unplugcheck scan` does not run the AI tools it inspects. `unplugcheck drill` does, and only
+  when you ask: it starts the stack you name, in a sandbox with no network, and runs its smoke
+  test. It changes nothing on the host (no firewall rule, route, DNS setting or file) and
+  stops everything it started. See [method.md, section 7](method.md#7-the-disconnect-drill-v02).
 - The container instructions mount the host read-only (`:ro`).
 
 ## Offline, no telemetry
 
-- The scanner makes no network calls; a test enforces this. The HTML report loads nothing from
+- The scanner makes no network calls; a test enforces this. The drill's probes talk only to
+  the stack's API on loopback inside the sandbox, and `--url` must be a loopback address. The HTML report loads nothing from
   the network either.
 - It sends nothing anywhere. Reports are written only where you ask.
 - Running the container with `--network none` makes this checkable.
